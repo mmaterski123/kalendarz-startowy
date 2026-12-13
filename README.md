@@ -1,8 +1,8 @@
-# Kalendarz biegowy
+# Kalendarz startowy
 
-Wspólny kalendarz zawodów biegowych dla znajomych i osób planujących starty. Hobbystyczny projekt ułatwiający wybór zawodów i koordynację planów.
+Wspólny kalendarz zawodów biegowych i Nordic Walking dla znajomych i osób planujących starty. Hobbystyczny projekt ułatwiający wybór zawodów i koordynację planów.
 
-**[Otwórz kalendarz](https://mmaterski123.github.io/kalendarz-biegowy/)**
+**[Otwórz kalendarz](https://mmaterski123.github.io/kalendarz-startowy/)**
 
 ## Funkcje
 
@@ -30,10 +30,10 @@ Wersja produkcyjna znajduje się w `index.html`, a wersja testowa w `beta/index.
 
 Konfiguracja backendu i migracje są utrzymywane oddzielnie. Repozytorium frontendu nie stanowi kompletnej instrukcji samodzielnego wdrożenia.
 
-Projekt hobbystyczny, rozwijany na potrzeby społeczności biegowej.
+Projekt hobbystyczny, rozwijany na potrzeby społeczności biegaczy i kijkarzy.
 
 ---
 
-**By runners, for runners.**
+**Razem na start.**
 
 Michał Materski & ChatGPT
