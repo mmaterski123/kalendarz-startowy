@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#e9eef1;--card:#fff;--ink:#12222b;--mute:#5d6e78;--line:#d3dce1;--green:#1e5b45;
---signed:#1e5b45;--keen:#2f8f6b;--likely:#5f7f1c;--maybe:#b7791f;--unlikely:#6b7a83;--out:#a63d40}
+--signed:#1e5b45;--keen:#2f8f6b;--likely:#5f7f1c;--maybe:#b7791f;--unknown:#b7791f;--unlikely:#6b7a83;--out:#a63d40}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
 h1,h2,.day{font-family:"Barlow Condensed",sans-serif;font-weight:700}
@@ -89,6 +89,10 @@ a{color:var(--green)}.sf,.facts,.who{color:#495c66}.race>summary::before,details
 .date-estimate{color:#855b12;background:#fff4df;border:1px solid #d6b77a;border-radius:4px;padding:0 5px;font-size:.78rem;font-weight:600}.date-confirm-field{display:flex;align-items:center;gap:8px}.date-confirm-field input{width:auto;margin:0}
 .collision{color:#855b12;background:#fff4df;border:1px solid #d6b77a;border-radius:4px;padding:2px 6px;font-size:.8rem}.collision-note{color:#855b12;font-size:.9rem;margin:6px 0}.trash-row{border-top:1px solid var(--line);padding:12px 0}.trash-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.trash-purge{color:#a63d40;border-color:#a63d40}
 .pref-option{display:flex;align-items:center;gap:8px;font-weight:400}.pref-option input{width:auto;margin:0}#prefs-form fieldset{border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:8px 12px}.pref-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:.9rem}.pref-bar label{color:var(--mute)}#prefs{font-size:1.2rem;padding:3px 9px}
+.quick-mode .event-tools,.quick-mode .owner,.quick-mode .race-body>.who,.quick-mode .race-body>.desc,.quick-mode .race-body>p:not(.collision-note){display:none}.participant-count{display:inline-flex;align-items:center;gap:8px;font-size:1rem;font-weight:700}.participant-count span{display:inline-flex;align-items:center;gap:3px}.participant-count svg{width:18px;height:18px}.signed-count{color:var(--signed)}
+button.participant-count{background:#e7f0eb;color:#12222b;border:1px solid #b9c9c4;border-radius:7px;padding:4px 6px;font-size:1.08rem;line-height:1.15;cursor:pointer;white-space:nowrap}button.participant-count svg{width:19px;height:19px}button.participant-count:hover{background:#d7e8df}button.participant-count:focus-visible{outline:2px solid #1e5b45;outline-offset:2px}.people-row{display:flex;align-items:center;gap:8px;margin:8px 0}.people-row .sf{display:block}.people-row img{width:32px;height:32px;border-radius:50%}.people-group{margin:12px 0}.people-group h3{margin:0 0 6px}
+details.event>summary{grid-template-columns:72px minmax(0,1fr);align-items:stretch}details.event>summary::after{display:none}.date{position:relative}.date::after{content:"";position:absolute;left:100%;top:50%;transform:translateY(-50%);border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:8px solid var(--date-bg,var(--ink));z-index:1}details.event[open]>summary .date::after{left:50%;top:100%;transform:translateX(-50%);border:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:8px solid var(--date-bg,var(--ink))}.eh{padding:8px 10px 8px 13px;display:flex;flex-direction:column;justify-content:center;gap:5px}.event-title-row,.event-info-row{display:flex;align-items:flex-start;gap:6px}.event-title-row h2,.event-info-row .event-location{flex:1;min-width:0}.event-title-row .event-types,.event-info-row .participant-count{flex:none}.event-info-row{align-items:center}.event-info-row .participant-count{margin-left:auto}@media(max-width:480px){details.event>summary{grid-template-columns:60px minmax(0,1fr)}.eh{padding:7px 8px 7px 12px}}.people-tabs{display:flex;gap:6px;margin:10px 0}.people-tabs button[aria-pressed=true]{background:var(--signed);color:white}.people-mine{margin:12px 0}.people-mine h3{margin:0 0 6px}
+.eh{display:flow-root;padding:4px 10px 4px 13px}.eh h2{margin:0 0 3px}.event-float{float:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px;margin:0 0 3px 6px}.eh .event-location{display:block;line-height:1.3}.event-location>span{display:inline}.event-location .chip{display:inline-block;margin-left:4px}.personal-warning{color:#b7791f;margin-left:4px}.date{padding:4px}.mon{line-height:1.15}@media(max-width:480px){.eh{padding:4px 8px 4px 12px}}
 </style>
 </head>
 <body>
@@ -105,13 +109,13 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const STATUSES = [
   ["signed", "Zapisany/a"],
   ["keen", "Chętnie"],
-  ["likely", "Prawdopodobnie"],
-  ["maybe", "Może"],
+  ["unknown", "Nie wiem"],
   ["unlikely", "Raczej nie"],
   ["out", "Odpadam"]
 ];
+const normStatus = k => k==="likely"?"keen":k==="maybe"?"unknown":k;
 const SPOTS = {open:"Są miejsca",few:"Ostatnie miejsca",full:"Brak miejsc",unknown:"Miejsca: brak info"};
-const S = {open:new Set(),openEv:new Set(),counts:{},evCounts:{},races:[],session:null,me:null,events:[],rsvps:[],users:{},pending:[],past:false,error:""};
+const S = {open:new Set(),openEv:new Set(),counts:{},evCounts:{},races:[],session:null,me:null,events:[],rsvps:[],users:{},pending:[],past:false,quick:false,error:""};
 const $ = s => document.querySelector(s);
 function localDateISO(d = new Date()) { return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-"); }
 function checkResult(r) { if(r.error) throw new Error(r.error.message); return r; }
@@ -126,7 +130,7 @@ function eventVisible(e){if(S.showAll)return true;const all=S.races.filter(r=>r.
 function visibleRaces(e){const all=S.races.filter(r=>r.event_id===e.id);return S.showAll||S.prefs.mixed_mode==="all"?all:all.filter(raceMatchesPrefs);}
 function openPreferences(){
  const dlg=$("#dlg"),p=S.prefs;
- dlg.innerHTML=`<form id="prefs-form"><h2>Moje ustawienia</h2><p class="sf">Preferencje zapisujemy na Twoim koncie.</p><fieldset><legend>Interesujące mnie dyscypliny</legend>${DISCIPLINES.map(k=>`<label class="pref-option"><input type="checkbox" name="discipline" value="${k}" ${p.disciplines.includes(k)?"checked":""}> ${esc(TYPES[k])}</label>`).join("")}</fieldset><fieldset><legend>Wydarzenia mieszane</legend><label class="pref-option"><input type="radio" name="mixed_mode" value="matching" ${p.mixed_mode==="matching"?"checked":""}> Tylko interesujące mnie konkurencje</label><label class="pref-option"><input type="radio" name="mixed_mode" value="all" ${p.mixed_mode==="all"?"checked":""}> Wszystkie konkurencje pasującego wydarzenia</label></fieldset><label class="pref-option"><input type="checkbox" name="hide_out" ${p.hide_out?"checked":""}> Ukrywaj wydarzenia, z których rezygnuję</label><p class="sf">Wydarzenie ukryje się, gdy wszystkie pasujące konkurencje mają status Odpadam.</p><p id="pref-error" class="err"></p><div class="row"><button type="button" id="pref-cancel">Anuluj</button><button class="primary" type="submit">Zapisz</button></div></form>`;
+ dlg.innerHTML=`<form id="prefs-form"><h2>Moje ustawienia</h2><p class="sf">Preferencje zapisujemy na Twoim koncie.</p><fieldset><legend>Interesujące mnie dyscypliny</legend>${DISCIPLINES.map(k=>`<label class="pref-option"><input type="checkbox" name="discipline" value="${k}" ${p.disciplines.includes(k)?"checked":""}> ${esc(TYPES[k])}</label>`).join("")}</fieldset><fieldset><legend>Wyświetlanie konkurencji</legend><p class="sf">Jeśli wydarzenie obejmuje kilka dyscyplin:</p><label class="pref-option"><input type="radio" name="mixed_mode" value="matching" ${p.mixed_mode==="matching"?"checked":""}> Pokazuj tylko wybrane przeze mnie dyscypliny</label><label class="pref-option"><input type="radio" name="mixed_mode" value="all" ${p.mixed_mode==="all"?"checked":""}> Pokazuj również pozostałe konkurencje tego wydarzenia</label></fieldset><label class="pref-option"><input type="checkbox" name="hide_out" ${p.hide_out?"checked":""}> Ukrywaj wydarzenia, z których rezygnuję</label><p class="sf">Wydarzenie ukryje się, gdy wszystkie pasujące konkurencje mają status Odpadam.</p><p id="pref-error" class="err"></p><div class="row"><button type="button" id="pref-cancel">Anuluj</button><button class="primary" type="submit">Zapisz</button></div></form>`;
  dlg.showModal();$("#pref-cancel").onclick=()=>dlg.close();
  $("#prefs-form").onsubmit=async ev=>{ev.preventDefault();const f=ev.currentTarget,fd=new FormData(f),disciplines=fd.getAll("discipline"),uid=S.me.user_id;if(!disciplines.length){$("#pref-error").textContent="Wybierz przynajmniej jedną dyscyplinę.";return;}const p={disciplines,mixed_mode:fd.get("mixed_mode"),hide_out:fd.has("hide_out")};dlg.dataset.busy="1";f.querySelectorAll("input,button").forEach(x=>x.disabled=true);try{checkResult(await sb.from("user_preferences").upsert({user_id:uid,...p}));if(S.me?.user_id===uid){S.prefs=p;S.showAll=false;++loadVersion;dlg.close();await load();}}catch(e){$("#pref-error").textContent=e.message;}finally{delete dlg.dataset.busy;f.querySelectorAll("input,button").forEach(x=>x.disabled=false);}};
 }
@@ -159,7 +163,7 @@ async function load() {
     if(version!==loadVersion)return;
     [ev,rs,rc,us,ic].forEach(checkResult);
     S.prefsReady=!pref.error;if(!pref.error)S.prefs=pref.data||defaultPrefs();else{S.prefs=defaultPrefs();console.warn('Preferencje:',pref.error.message);}
-    S.events = ev.data || []; S.rsvps = rs.data || []; S.races = rc.data || [];
+    S.events = ev.data || []; S.rsvps = (rs.data || []).map(x=>({...x,status:normStatus(x.status)})); S.races = rc.data || [];
     S.users = Object.fromEntries((us.data || []).filter(u => u.approved).map(u => [u.user_id, u]));
     S.pending = me.is_admin ? (us.data || []).filter(u => !u.approved && !u.blocked) : [];
     S.counts = {}; S.evCounts = {};
@@ -190,12 +194,13 @@ function render() {
   document.title = (S.pending.length ? `(${S.pending.length}) ` : "") + "Kalendarz biegowy";
   const dated = S.events.filter(e => S.past || (e.end_date || e.event_date) >= today);
   const list=dated.filter(eventVisible);
+  app.classList.toggle("quick-mode",S.quick);
   app.innerHTML = `
     <header><h1>Kalendarz biegowy</h1>
       ${ok && S.me.is_admin ? `<button id="pend">Administracja${S.pending.length ? ` (${S.pending.length})` : ""}</button>` : ""}
       <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span><button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady?"":"disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
     ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
-    <div class="bar"><span>${ok ? `<button class="primary" id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
+    <div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
       <label><input type="checkbox" id="past" ${S.past ? "checked" : ""}> Pokaż minione</label></div>
     <div class="pref-bar"><label><input type="checkbox" id="show-all" ${S.showAll?"checked":""}> Pokaż wszystkie dyscypliny i statusy</label><span class="sf">${list.length} / ${dated.length} wydarzeń</span></div>
     ${!S.prefsReady?'<p class="sf">Ustawienia niedostępne – wyświetlamy wszystkie wydarzenia.</p>':""}
@@ -221,6 +226,10 @@ function personalCollisions(r){
  });
 }
 function collisionLabel(x){return x.event.name+" – "+(x.race.name||x.race.distance||"Bieg")+" ("+STATUSES.find(([k])=>k===x.status)?.[1]+")"+(x.tentative?" [termin szacunkowy]":"");}
+function countPair(ids,id,kind){const m=new Map();for(const x of S.rsvps){if(!ids.includes(x.race_id)||!["signed","keen"].includes(x.status))continue;if(m.get(x.user_id)!=="signed")m.set(x.user_id,x.status);}const a=[...m.values()],signed=a.filter(x=>x==="signed").length,keen=a.length-signed;return `<button type="button" class="participant-count" data-people="${id}" data-kind="${kind}" aria-label="Deklaracje: ${signed} zapisanych, ${keen} chętnych. Pokaż szczegóły" title="Pokaż deklaracje"><span class="signed-count" title="Zapisani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>${signed}</span><span title="Chętni, bez zapisanych">${usersIcon()}${keen}</span></button>`;}
+function openPeople(id,kind,tab="people"){const d=$("#dlg"),race=kind==="race"?S.races.find(r=>r.id===id):null,e=S.events.find(x=>x.id===(race?race.event_id:id));if(!e)return;const races=race?[race]:S.races.filter(r=>r.event_id===e.id),ids=new Set(races.map(r=>r.id)),rows=S.rsvps.filter(x=>ids.has(x.race_id));const groups=STATUSES.map(([k,label])=>{const people=new Map();for(const x of rows.filter(x=>x.status===k)){const r=races.find(r=>r.id===x.race_id);if(!people.has(x.user_id))people.set(x.user_id,[]);people.get(x.user_id).push(r.name||r.distance||"Bieg");}return '<section class="people-group"><h3 style="color:var(--'+k+')">'+esc(label)+' ('+people.size+')</h3>'+([...people].map(([uid,names])=>{const u=S.users[uid]||(uid===S.me.user_id?S.me:null);return '<div class="people-row">'+(u?avatar(u):'')+'<div>'+esc(u?.name||"Użytkownik")+(race?'':'<span class="sf">'+esc(names.join(" · "))+'</span>')+'</div></div>';}).join("")||'<p class="sf">Brak deklaracji</p>')+'</section>';}).join("");d.innerHTML='<h2>'+esc(e.name)+'</h2>'+(race?'<p>'+esc(race.name||race.distance||"Bieg")+'</p>':'')+'<div class="people-tabs"><button id="people-tab" aria-pressed="'+(tab==="people")+'">Uczestnicy</button><button id="mine-tab" aria-pressed="'+(tab==="mine")+'">Moje deklaracje</button></div>'+(tab==="mine"?races.map(r=>{const mine=S.rsvps.find(x=>x.race_id===r.id&&x.user_id===S.me.user_id)?.status;return '<section class="people-mine"><h3>'+esc(r.name||r.distance||"Bieg")+'</h3><div class="rsvp">'+STATUSES.map(([k,l])=>'<button data-rsvp="'+r.id+'" data-status="'+k+'" aria-pressed="'+(mine===k)+'" style="'+(mine===k?'background:var(--'+k+');border-color:var(--'+k+')':'')+'">'+esc(l)+'</button>').join("")+'</div></section>';}).join("")+'<p class="sf">Ponowne kliknięcie aktywnego statusu usuwa deklarację.</p><p class="err">'+esc(S.error||"")+'</p>':S.me.approved?groups:'<p>Listę uczestników zobaczysz po zatwierdzeniu konta.</p>')+'<button id="people-close">Zamknij</button>';if(!d.open)d.showModal();$("#people-close").onclick=()=>d.close();$("#people-tab").onclick=()=>openPeople(id,kind,"people");$("#mine-tab").onclick=()=>openPeople(id,kind,"mine");d.dataset.peopleId=id;d.dataset.peopleKind=kind;}
+function openSuggestion(){const d=$("#dlg");d.innerHTML='<form id="suggest-form"><h2>Zasugeruj wydarzenie</h2><label>Nazwa<input name="name" required maxlength="250"></label><label>Link (opcjonalnie)<input name="url" type="url" maxlength="2000"></label><label>Uwagi<textarea name="notes" maxlength="4000"></textarea></label><p class="err" id="suggest-error"></p><button type="button" id="suggest-cancel">Anuluj</button> <button class="primary">Wyślij sugestię</button></form>';d.showModal();$("#suggest-cancel").onclick=()=>d.close();$("#suggest-form").onsubmit=async ev=>{ev.preventDefault();const f=ev.currentTarget,b=f.querySelector("button.primary");b.disabled=true;try{const x=Object.fromEntries(new FormData(f));checkResult(await sb.from("event_suggestions").insert({name:x.name.trim(),url:x.url||null,notes:x.notes||null}));d.close();alert("Sugestia wysłana.");}catch(e){$("#suggest-error").textContent=e.message;}finally{b.disabled=false;}};}
+async function openSuggestions(){const d=$("#dlg");if(!d.open)d.showModal();d.innerHTML="<h2>Sugestie</h2><p>Ładowanie…</p>";const q=checkResult(await sb.from("event_suggestions").select("*").order("created_at",{ascending:false}));d.innerHTML='<h2>Sugestie wydarzeń</h2>'+ (q.data||[]).map(x=>'<div class="panel"><b>'+esc(x.name)+'</b><p>'+esc(S.users[x.user_id]?.name||"Użytkownik")+' · '+esc(x.status)+'</p>'+ (isUrl(x.url)?'<a target="_blank" rel="noopener" href="'+esc(x.url)+'">Link</a>':'')+'<p>'+esc(x.notes||"")+'</p><button data-suggestion="'+x.id+'" data-next="done">Zrealizowana</button> <button data-suggestion="'+x.id+'" data-next="rejected">Odrzuć</button></div>').join("")+'<p id="suggest-admin-error" class="err"></p><button id="suggest-back">Wróć</button>';$("#suggest-back").onclick=openPending;d.querySelectorAll("[data-suggestion]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{checkResult(await sb.from("event_suggestions").update({status:b.dataset.next}).eq("id",b.dataset.suggestion));await openSuggestions();}catch(e){$("#suggest-admin-error").textContent=e.message;b.disabled=false;}});}
 function raceHtml(r) {
   const mine = S.rsvps.find(x => x.race_id === r.id && x.user_id === S.me.user_id)?.status;
   const when = [r.race_date ? fmt(r.race_date, {weekday:"short", day:"numeric", month:"short"}) : "", (r.start_time || "").slice(0, 5)].filter(Boolean).join(" ");
@@ -233,9 +242,9 @@ function raceHtml(r) {
   }).join("");
   const myLabel = STATUSES.find(([k]) => k === mine)?.[1];
   const conflicts=COLLISION_STATUSES.has(mine)?personalCollisions(r):[];
-  return `<details class="race" data-id="${r.id}" ${S.open.has(r.id) ? "open" : ""}>
+  return `<details class="race" data-id="${r.id}" ${S.quick || S.open.has(r.id) ? "open" : ""}>
     <summary><div class="race-main"><h3>${esc(r.name || r.distance || "Bieg")}${!r.name || !r.distance ? typeIcon(r.type) : ""}</h3><span class="sf">${facts}</span></div><div class="race-meta">
-      <span class="badge s-${r.spots}">${SPOTS[r.spots]}</span>${going ? `<span class="sf participant-count" title="Zapisani, chętni i prawdopodobni">${going} ${usersIcon()}</span>` : ""}
+      <span class="badge s-${r.spots}">${SPOTS[r.spots]}</span>${countPair([r.id],r.id,"race")}
       ${mine ? `<span class="chip" style="background:var(--${mine})">${esc(myLabel)}</span>` : ""}</div></summary>
     <div class="race-body">
       ${conflicts.length?`<p class="collision-note">⚠ Możliwa kolizja terminów: ${esc(conflicts.map(collisionLabel).join("; "))}</p>`:""}
@@ -243,13 +252,13 @@ function raceHtml(r) {
       ${isUrl(r.url) ? `<p><a href="${esc(r.url)}" target="_blank" rel="noopener">Zapisy</a></p>` : ""}
       <div class="rsvp" role="group" aria-label="Twój status: ${esc(r.name || r.distance)}">${STATUSES.map(([k, l]) =>
         `<button data-rsvp="${r.id}" data-status="${k}" aria-pressed="${mine === k}" style="${mine === k ? `background:var(--${k});border-color:var(--${k})` : ""}">${l}</button>`).join("")}</div>
-      ${S.me.approved ? `<div class="who">${who}</div>` : `<p class="who">Kto idzie, zobaczysz po zatwierdzeniu konta.</p>`}</div></details>`;
+      </div></details>`;
 }
 
 function card(e) {
   const races = visibleRaces(e).sort((a, b) =>
     (a.race_date || e.event_date).localeCompare(b.race_date || e.event_date) || (a.start_time || "").localeCompare(b.start_time || ""));
-  const overlaps=S.events.filter(x=>x.id!==e.id&&eventOverlap(e,x));
+  const overlaps=[...new Map(S.races.filter(r=>r.event_id===e.id&&S.rsvps.some(x=>x.race_id===r.id&&x.user_id===S.me.user_id&&COLLISION_STATUSES.has(x.status))).flatMap(personalCollisions).map(x=>[x.race.id,x])).values()];
   const multi = e.end_date && e.end_date !== e.event_date;
   const d1 = new Date(e.event_date + "T00:00"), d2 = multi ? new Date(e.end_date + "T00:00") : d1;
   const mon = fmt(e.event_date, {month:"short"}) + (d2.getMonth() !== d1.getMonth() ? "–" + fmt(e.end_date, {month:"short"}) : "") + " " + d2.getFullYear();
@@ -258,15 +267,14 @@ function card(e) {
   const ids = races.map(r => r.id);
   const best = STATUSES.map(([k]) => k).find(k => S.rsvps.some(x => ids.includes(x.race_id) && x.user_id === S.me.user_id && x.status === k));
   const chip = best && !["unlikely", "out"].includes(best) ? `<span class="chip" style="background:var(--${best})">${esc(STATUSES.find(([k]) => k === best)[1])}</span>` : "";
-  return `<details class="event" data-id="${e.id}" ${S.openEv.has(e.id) ? "open" : ""}>
+  return `<details class="event" data-id="${e.id}" ${S.quick || S.openEv.has(e.id) ? "open" : ""}>
     <summary>
       <div class="date" data-month="${d1.getMonth()+1}"><div class="day${multi ? " multi" : ""}">${e.date_confirmed===false?"~":""}${d1.getDate()}${multi ? "–" + d2.getDate() : ""}</div><div class="mon">${mon}</div></div>
-      <div class="eh"><h2>${esc(e.name)}</h2><div class="sf event-location">${e.location ? `<span>${esc(e.location)}</span>` : ""}${e.date_confirmed===false?'<span class="date-estimate">Termin szacunkowy</span>':""}${chip}${overlaps.length?`<span class="collision" title="${esc(overlaps.map(x=>x.name).join("; "))}">⚠ ${overlaps.length} ${overlaps.length===1?"inne wydarzenie":overlaps.length%10>=2&&overlaps.length%10<=4&&!(overlaps.length%100>=12&&overlaps.length%100<=14)?"inne wydarzenia":"innych wydarzeń"}</span>`:""}</div></div>
-      <div class="ec"><div class="event-types">${[...new Set(races.map(r=>r.type))].map(typeIcon).join("")}</div>${n ? `<span class="sf participant-count" title="Zapisani, chętni i prawdopodobni (całe wydarzenie, wszystkie konkurencje, bez powtórzeń)">${n} ${usersIcon()}</span>` : ""}</div>
+      <div class="eh"><div class="event-float"><div class="event-types">${[...new Set(races.map(r=>r.type))].map(typeIcon).join("")}</div>${countPair(S.races.filter(r=>r.event_id===e.id).map(r=>r.id),e.id,"event")}</div><h2>${esc(e.name)}</h2><div class="sf event-location">${e.location ? `<span>${esc(e.location)}</span>` : ""}${e.date_confirmed===false?'<span class="date-estimate">Termin szacunkowy</span>':""}${chip}${overlaps.length?`<span class="personal-warning" title="${esc(overlaps.map(collisionLabel).join("; "))}" aria-label="Możliwa kolizja deklaracji">⚠</span>`:""}</div></div>
     </summary>
     <div class="body">
       <div class="event-tools">${e.description ? `<details class="more"><summary>Opis</summary><p class="desc">${esc(e.description)}</p></details>` : ""}${isUrl(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">Strona wydarzenia <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a>` : ""}</div>
-      ${overlaps.length?`<p class="collision-note">W tym terminie również: ${esc(overlaps.map(x=>x.name+(x.date_confirmed===false?" (termin szacunkowy)":"")).join("; "))}</p>`:""}
+      ${overlaps.length?`<p class="collision-note">Możliwa kolizja Twoich deklaracji: ${esc(overlaps.map(collisionLabel).join("; "))}</p>`:""}
       ${races.map(raceHtml).join("")}${S.races.filter(r=>r.event_id===e.id).length>races.length?`<p class="sf">Ukryte konkurencje: ${S.races.filter(r=>r.event_id===e.id).length-races.length}</p>`:""}
       ${canEdit ? `<div class="owner"><button data-edit="${e.id}">Edytuj</button><button data-del="${e.id}">Do kosza</button></div>` : ""}
     </div></details>`;
@@ -463,6 +471,7 @@ document.addEventListener("click", async ev => {
   document.querySelectorAll(".race-type[data-show]").forEach(x=>x.removeAttribute("data-show"));
   const t = ev.target.closest("button"); if (!t || t.disabled) return;
   try {
+  if(t.dataset.people){ev.preventDefault();ev.stopPropagation();openPeople(t.dataset.people,t.dataset.kind);return;}
   if (t.id === "login") {
     const { error } = await sb.auth.signInWithOAuth({ provider: "google",
       options: { redirectTo: location.origin + location.pathname, queryParams: { access_type: "online", prompt: "select_account" } } });
@@ -470,6 +479,8 @@ document.addEventListener("click", async ev => {
   }
   else if (t.id === "logout") { t.disabled=true; checkResult(await sb.auth.signOut()); S.me = null; }
   else if (t.id === "prefs") openPreferences();
+  else if (t.id === "suggest") openSuggestion();
+  else if (t.id === "suggestions") await openSuggestions();
   else if (t.id === "add") openForm();
   else if (t.id === "pend") await openPending();
   else if (t.id === "trash") await openTrash();
@@ -493,11 +504,12 @@ document.addEventListener("click", async ev => {
     const { error } = cur?.status === t.dataset.status
       ? await sb.from("rsvps").delete().eq("race_id", t.dataset.rsvp).eq("user_id", S.me.user_id)
       : await sb.from("rsvps").upsert({ race_id: t.dataset.rsvp, user_id: S.me.user_id, status: t.dataset.status });
-    S.error = error ? "Nie udało się zapisać statusu: " + error.message : ""; await load();
+    const modalMine=!!t.closest(".people-mine"),d=$("#dlg"),pid=d.dataset.peopleId,pk=d.dataset.peopleKind; S.error = error ? "Nie udało się zapisać statusu: " + error.message : ""; await load();if(modalMine&&d.open)openPeople(pid,pk,"mine");
   }
   } catch(err){S.error=err.message; if($("#dlg").open){const p=document.createElement("p");p.className="err";p.textContent=err.message;$("#dlg").append(p);}else render();} finally {t.disabled=false;}
 });
 document.addEventListener("change", ev => { if (ev.target.id === "past") { S.past = ev.target.checked; render(); }
+  else if(ev.target.id==="quick"){S.quick=ev.target.checked;render();}
   else if(ev.target.id==="show-all"){S.showAll=ev.target.checked;render();}
   else if (ev.target.dataset.k === "type") ev.target.closest(".rf").querySelector(".elev").hidden = !TRAILY.includes(ev.target.value); });
 async function openTrash(){
@@ -519,7 +531,7 @@ async function openPending(){
  const dlg=$("#dlg"); dlg.innerHTML='<h2>Administracja</h2><p>Ładowanie…</p><button id="pclose">Zamknij</button>';if(!dlg.open)dlg.showModal();$("#pclose").onclick=()=>dlg.close();
  const [u,q,tr]=await Promise.all([sb.rpc("admin_users"),sb.rpc("admin_stats"),sb.rpc("admin_trash")]);checkResult(u);checkResult(q);checkResult(tr);if(!dlg.open)return;
  const stats=q.data, users=u.data||[], dt=v=>v?new Date(v).toLocaleString("pl-PL"):"—";
- dlg.innerHTML='<h2>Administracja</h2><p><button id="trash">Kosz ('+(tr.data||[]).length+')</button></p><div class="admin-grid">'+[["Użytkownicy",stats.users],["Zatwierdzeni",stats.approved],["Oczekujący",stats.pending],["Zablokowani",stats.blocked],["Aktywni 24 h",stats.active_24h],["Aktywni 7 dni",stats.active_7d],["Aktywni 30 dni",stats.active_30d],["Wydarzenia / dystanse",stats.events+" / "+stats.races]].map(([k,v])=>'<div>'+esc(k)+'<br><b>'+esc(v)+'</b></div>').join("")+'</div><p>'+STATUSES.map(([k,l])=>esc(l)+": "+(stats.statuses[k]||0)).join(" · ")+'</p><label>Filtr</label><select id="uf"><option value="">Wszyscy</option><option value="approved">Zatwierdzeni</option><option value="pending">Oczekujący</option><option value="blocked">Zablokowani</option></select><div id="ul"></div><p id="ue" class="err"></p><button id="pclose">Zamknij</button>';
+ dlg.innerHTML='<h2>Administracja</h2><p><button id="suggestions">Sugestie</button> <button id="trash">Kosz ('+(tr.data||[]).length+')</button></p><div class="admin-grid">'+[["Użytkownicy",stats.users],["Zatwierdzeni",stats.approved],["Oczekujący",stats.pending],["Zablokowani",stats.blocked],["Aktywni 24 h",stats.active_24h],["Aktywni 7 dni",stats.active_7d],["Aktywni 30 dni",stats.active_30d],["Wydarzenia / dystanse",stats.events+" / "+stats.races]].map(([k,v])=>'<div>'+esc(k)+'<br><b>'+esc(v)+'</b></div>').join("")+'</div><p>'+STATUSES.map(([k,l])=>esc(l)+": "+((stats.statuses[k]||0)+(k==="keen"?(stats.statuses.likely||0):k==="unknown"?(stats.statuses.maybe||0):0))).join(" · ")+'</p><label>Filtr</label><select id="uf"><option value="">Wszyscy</option><option value="approved">Zatwierdzeni</option><option value="pending">Oczekujący</option><option value="blocked">Zablokowani</option></select><div id="ul"></div><p id="ue" class="err"></p><button id="pclose">Zamknij</button>';
  function draw(){ $("#ul").innerHTML=users.filter(x=>!$("#uf").value||$("#uf").value===(x.blocked?"blocked":x.approved?"approved":"pending")).map(x=>{const state=x.blocked?"blocked":x.approved?"approved":"pending";return '<div class="admin-user">'+avatar(x)+' <b>'+esc(x.name||"Bez nazwy")+'</b><small>'+esc(x.email)+'</small><small>Rejestracja: '+dt(x.created_at)+' · Logowanie: '+dt(x.last_sign_in_at)+'</small><small>Aktywność: '+dt(x.last_seen_at)+' · Deklaracja: '+dt(x.last_rsvp_at)+'</small><small>Deklaracje: '+x.rsvp_count+' · Zapisani: '+x.signed_count+' · Wydarzenia: '+x.event_count+'</small>'+(x.is_admin?'Administrator':'<select data-user="'+x.user_id+'">'+[["pending","Oczekujący"],["approved","Zatwierdzony"],["blocked","Zablokowany"]].map(([k,l])=>'<option value="'+k+'" '+(state===k?'selected':'')+'>'+l+'</option>').join("")+'</select>')+'</div>';}).join("");}
  $("#uf").onchange=draw;draw();$("#pclose").onclick=()=>dlg.close();
  $("#ul").onchange=async e=>{const t=e.target;if(!t.dataset.user)return;if(!confirm("Zmienić status użytkownika?")){draw();return;}t.disabled=true;try{checkResult(await sb.rpc("admin_set_user_status",{p_user_id:t.dataset.user,p_status:t.value}));await load();await openPending();}catch(err){$("#ue").textContent=err.message;draw();}};
@@ -576,7 +588,7 @@ function syncDays(form) {
 }
 document.addEventListener("toggle", ev => {
   const d = ev.target, set = d.classList?.contains("race") ? S.open : d.classList?.contains("event") ? S.openEv : null;
-  if (!set) return;
+  if (!set || S.quick || !d.isConnected) return;
   d.open ? set.add(d.dataset.id) : set.delete(d.dataset.id);
 }, true);
 </script>
