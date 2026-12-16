@@ -43,6 +43,7 @@ function selectedTheme() {
   return localStorage.getItem(themeKey()) === "standard" ? "standard" : "auto";
 }
 function seasonalTheme(now) {
+  if (now.getMonth() === 11 && now.getDate() === 31) return "new-year";
   if (now.getMonth() === 11 && now.getDate() >= 24) return "christmas";
   if (now.getMonth() === 0 && now.getDate() === 1) return "new-year";
   return "standard";

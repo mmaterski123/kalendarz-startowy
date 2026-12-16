@@ -75,6 +75,7 @@ function eligibleRaces(e) {
   return S.races.filter((r) => r.event_id === e.id && raceMatchesPrefs(r));
 }
 function eventVisible(e) {
+  if (selectedPerson()) return true;
   if (S.showAll) return true;
   const all = S.races.filter((r) => r.event_id === e.id),
     matched = eligibleRaces(e);
@@ -85,7 +86,7 @@ function eventVisible(e) {
 }
 function visibleRaces(e) {
   const all = S.races.filter((r) => r.event_id === e.id);
-  return S.showAll || S.prefs.mixed_mode === "all"
+  return selectedPerson() || S.showAll || S.prefs.mixed_mode === "all"
     ? all
     : all.filter(raceMatchesPrefs);
 }
@@ -165,6 +166,7 @@ sb.auth.onAuthStateChange((_e, session) => {
       suggestions: 0,
       tab: 2,
       welcomed: null,
+      personId: null,
       personal: [],
       error: "",
     });
@@ -293,6 +295,7 @@ function render() {
     return;
   }
   const ok = S.me.approved;
+  if (!ok || !S.users[S.personId]) S.personId = null;
   const today = localDateISO();
   document.title =
     (S.pending.length + (S.suggestions || 0)
@@ -307,10 +310,10 @@ function render() {
     <header><h1>Kalendarz startowy</h1>
       ${ok && S.me.is_admin ? `<button id="pend">Administracja${S.pending.length + (S.suggestions || 0) ? ` (${S.pending.length + (S.suggestions || 0)})` : ""}</button>` : ""}
       <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${S.notes.filter((n) => !n.seen).length})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
-${ok ? navigation() : ""}    ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
+${ok ? navigation() : ""}${ok && S.tab === 1 ? personFilter() : ""}    ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
     <div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> <button id="personal">+ Prywatne</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
       <label><input type="checkbox" id="past" ${S.past ? "checked" : ""}> Pokaż minione</label></div>
-    <div class="pref-bar"><label><input type="checkbox" id="show-all" ${S.showAll ? "checked" : ""}> Pokaż wszystkie dyscypliny i statusy</label><span class="sf">${list.length} / ${dated.length} wydarzeń</span></div>
+    <div class="pref-bar"><label ${selectedPerson() ? "hidden" : ""}><input type="checkbox" id="show-all" ${S.showAll ? "checked" : ""}> Pokaż wszystkie dyscypliny i statusy</label><span class="sf">${list.length} / ${dated.length} wydarzeń</span></div>
     ${!S.prefsReady ? '<p class="sf">Ustawienia niedostępne – wyświetlamy wszystkie wydarzenia.</p>' : ""}
     ${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}
     ${list.length ? list.map((e) => (e.personal ? personalCard(e) : card(e))).join("") : `<div class="panel center">Brak wydarzeń pasujących do filtrów.</div>`}`;
@@ -376,7 +379,10 @@ function collisionLabel(x) {
   );
 }
 function countPair(ids, id, kind) {
-  const p = S.tab === 1 ? friendCounts(ids) : (kind === "race" ? S.counts : S.evCounts)[id] || {};
+  const p =
+    S.tab === 1
+      ? friendCounts(ids)
+      : (kind === "race" ? S.counts : S.evCounts)[id] || {};
   const signed = Number(p.signed || 0),
     keen = Number(p.keen || 0);
   return `<button type="button" class="participant-count" data-people="${id}" data-kind="${kind}" aria-label="${S.tab === 1 ? "Znajomi" : "Deklaracje"}: ${signed} zapisanych, ${keen} chętnych. Pokaż szczegóły" title="Pokaż deklaracje"><span class="signed-count" title="Zapisani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>${signed}</span><span title="Chętni, bez zapisanych">${usersIcon()}${keen}</span></button>`;
@@ -405,7 +411,7 @@ function openPeople(id, kind, tab = "people") {
       people.size +
       ")</h3>" +
       ([...people]
-        .sort(([a],[b]) => Number(isFriend(b)) - Number(isFriend(a)))
+        .sort(([a], [b]) => Number(isFriend(b)) - Number(isFriend(a)))
         .map(([uid, names]) => {
           const u = S.users[uid] || (uid === S.me.user_id ? S.me : null);
           const own = uid === S.me.user_id;
@@ -413,10 +419,18 @@ function openPeople(id, kind, tab = "people") {
             '<div class="people-row' +
             (own ? " people-self" : "") +
             '">' +
-            (u ? avatar(u) : "") +
+            (u && !own
+              ? `<button class="profile-link" data-profile="${uid}">${avatar(u)}${esc(u.name || "Użytkownik")}</button>`
+              : u
+                ? avatar(u)
+                : "") +
             "<div>" +
-            esc(u?.name || "Użytkownik") +
-            (isFriend(uid) ? ' <span class="friend-mark" role="img" aria-label="Znajomy" title="Znajomy">'+usersIcon()+'</span>' : "") +
+            (own || !u ? esc(u?.name || "Użytkownik") : "") +
+            (isFriend(uid)
+              ? ' <span class="friend-mark" role="img" aria-label="Znajomy" title="Znajomy">' +
+                usersIcon() +
+                "</span>"
+              : "") +
             (own ? ' <span class="people-you">Ty</span>' : "") +
             (race
               ? ""
@@ -476,7 +490,9 @@ function openPeople(id, kind, tab = "people") {
         esc(S.error || "") +
         "</p>"
       : S.me.approved
-        ? (S.tab === 1 ? '<p class="sf">Tu widzisz wszystkie udostępnione Ci deklaracje. W każdej grupie znajomi są na początku.</p>' : '') + groups
+        ? (S.tab === 1
+            ? '<p class="sf">Tu widzisz wszystkie udostępnione Ci deklaracje. W każdej grupie znajomi są na początku.</p>'
+            : "") + groups
         : "<p>Listę uczestników zobaczysz po zatwierdzeniu konta.</p>") +
     '<button id="people-close">Zamknij</button>';
   if (!d.open) d.showModal();
@@ -603,7 +619,7 @@ function card(e) {
     ),
   );
   const chip =
-    best && !["unlikely", "out"].includes(best)
+    !selectedPerson() && best && !["unlikely", "out"].includes(best)
       ? `<span class="chip" style="background:var(--${best})">${esc(STATUSES.find(([k]) => k === best)[1])}</span>`
       : "";
   return `<details class="event" data-id="${e.id}" ${S.quick || S.openEv.has(e.id) ? "open" : ""}>
@@ -613,7 +629,7 @@ function card(e) {
         S.races.filter((r) => r.event_id === e.id).map((r) => r.id),
         e.id,
         "event",
-      )}</div><h2>${esc(e.name)}</h2><div class="sf event-location">${e.location ? `<span>${esc(e.location)}</span>` : ""}${e.date_confirmed === false ? '<span class="date-estimate">Termin szacunkowy</span>' : ""}${chip}${overlaps.length ? `<span class="personal-warning" title="${esc(overlaps.map(collisionLabel).join("; "))}" aria-label="Możliwa kolizja deklaracji">⚠</span>` : ""}</div></div>
+      )}</div><h2>${esc(e.name)}</h2><div class="sf event-location">${e.location ? `<span>${esc(e.location)}</span>` : ""}${e.date_confirmed === false ? '<span class="date-estimate">Termin szacunkowy</span>' : ""}${chip}${overlaps.length ? `<span class="personal-warning" title="${esc(overlaps.map(collisionLabel).join("; "))}" aria-label="Możliwa kolizja deklaracji">⚠</span>` : ""}</div>${comparison(e)}</div>
     </summary>
     <div class="body">
       <div class="event-tools">${e.description ? `<details class="more"><summary>Opis</summary><p class="desc">${esc(e.description)}</p></details>` : ""}${isUrl(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">Strona wydarzenia <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a>` : ""}</div>
@@ -1434,7 +1450,11 @@ document.addEventListener("click", async (ev) => {
     if (t.dataset.people) {
       ev.preventDefault();
       ev.stopPropagation();
-      openPeople(t.dataset.people, t.dataset.kind);
+      openPeople(
+        t.dataset.people,
+        t.dataset.kind,
+        t.dataset.mine ? "mine" : "people",
+      );
       return;
     }
     await socialClick(t);
@@ -1913,4 +1933,3 @@ document.addEventListener(
   },
   true,
 );
-
