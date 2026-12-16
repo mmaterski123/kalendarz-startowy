@@ -19,7 +19,7 @@ function navigation() {
   const person = selectedPerson();
   if (person)
     return navigationBar(
-      "Kalendarz · " + esc(person.name || "Użytkownik"),
+      "Porównanie planów",
       "Wszystkie dyscypliny · liczniki dotyczą znajomych",
     );
   return navigationBar(tabs[S.tab][0], tabs[S.tab][1]);
@@ -209,12 +209,10 @@ async function socialClick(t) {
   } else if (b.profile) profileMenu(S.users[b.profile]);
   else if (b.unfollow) {
     checkResult(
-      await sb
-        .from("user_preferences")
-        .upsert({
-          user_id: S.me.user_id,
-          friends: (S.prefs.friends || []).filter((id) => id !== b.unfollow),
-        }),
+      await sb.from("user_preferences").upsert({
+        user_id: S.me.user_id,
+        friends: (S.prefs.friends || []).filter((id) => id !== b.unfollow),
+      }),
     );
     d.close();
     await load();
@@ -320,19 +318,40 @@ function comparePlans(e) {
       (!S.sharedOnly || mine.some((x) => x.status !== "out")),
   };
 }
+function planIcon(path) {
+  return `<svg class="plan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+function personBadge(u) {
+  if (!u) return usersIcon();
+  if (u.avatar_url) return avatar(u);
+  const initials = (u.name || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((s) => s[0])
+    .join("")
+    .toUpperCase();
+  return `<span aria-hidden="true" class="person-initials">${esc(initials)}</span>`;
+}
 function personFilter() {
   const person = selectedPerson();
-  return `<div class="person-filter"><button id="person-picker">${person ? avatar(person) + esc(person.name || "Użytkownik") : usersIcon() + " Wszyscy znajomi"} <span aria-hidden="true">⌄</span></button>
- ${person ? '<button id="all-friends" aria-label="Wszyscy znajomi">×</button><label><input id="shared-only" type="checkbox" ' + (S.sharedOnly ? "checked" : "") + "> Tylko nasze wspólne starty</label>" : ""}</div>`;
+  return `<div class="person-filter"><div class="picker-field"><button id="person-picker" aria-haspopup="dialog">${personBadge(person)}<b>${person ? esc(person.name || "Użytkownik") : "Wszyscy znajomi"}</b>${planIcon("M6 9l6 6 6-6")}</button>
+  ${person ? `<button id="all-friends" title="Wszyscy znajomi" aria-label="Wszyscy znajomi">${planIcon("M6 6l12 12M18 6 6 18")}</button>` : ""}</div>
+  ${person ? `<label><input id="shared-only" type="checkbox" ${S.sharedOnly ? "checked" : ""}> Tylko wspólne starty</label>` : ""}</div>`;
 }
 function pickPerson() {
   const d = $("#dlg");
   const friends = Object.values(S.users)
     .filter((u) => isFriend(u.user_id))
     .sort((a, b) => (a.name || "").localeCompare(b.name || "", "pl"));
-  d.innerHTML = `<h2>Wybierz kalendarz</h2><input id="person-search" type="search" aria-label="Szukaj znajomego" placeholder="Szukaj znajomego">
- <div class="person-list"><button id="all-friends-list" data-calendar-user="">Wszyscy znajomi</button>
- ${friends.map((u) => `<button data-calendar-user="${u.user_id}">${avatar(u)} ${esc(u.name || "Użytkownik")}</button>`).join("")}</div><p id="no-match" hidden>Brak pasujących osób.</p><button id="picker-close">Zamknij</button>`;
+  d.innerHTML = `<div class="picker-title"><h2>Wybierz kalendarz</h2><button id="picker-close" aria-label="Zamknij">${planIcon("M6 6l12 12M18 6 6 18")}</button></div>
+  <div class="picker-search">${planIcon(tabs[2][2])}<input id="person-search" type="search" aria-label="Szukaj znajomego" placeholder="Szukaj znajomego"></div>
+  <div class="person-list choices">${[null, ...friends]
+    .map((u) => {
+      const active = u ? u.user_id === S.personId : !selectedPerson();
+      return `<button data-calendar-user="${u?.user_id || ""}" aria-pressed="${active}">${personBadge(u)}${u ? esc(u.name || "Użytkownik") : "Wszyscy znajomi"}${active ? planIcon("M5 12l4 4L19 6") : ""}</button>`;
+    })
+    .join("")}</div><p id="no-match" hidden>Brak pasujących osób.</p>`;
   $("#picker-close").onclick = () => d.close();
   const search = $("#person-search");
   search.oninput = () => {
@@ -363,15 +382,15 @@ function comparison(e) {
   if (!person) return "";
   const { mine, theirs } = comparePlans(e);
   function line(name, rows) {
-    return `<div><b>${esc(name)}</b> ${
+    return `<div><b>${esc(name)}</b><div class="plan-distances">${
       rows
         .map((x) => {
           const race = S.races.find((r) => r.id === x.race_id);
-          return `<span>${esc(race.name || race.distance || "Konkurencja")} · <strong class="chip" style="background:var(--${x.status})">${esc(STATUSES.find(([k]) => k === x.status)?.[1])}</strong></span>`;
+          return `<span><span>${esc(race.name || race.distance || "Konkurencja")}</span><strong class="chip" style="background:var(--${x.status})">${esc(STATUSES.find(([k]) => k === x.status)?.[1])}</strong></span>`;
         })
         .join(" ") ||
       `<button data-people="${e.id}" data-kind="event" data-mine="1">+ Dodaj deklarację</button>`
-    }</div>`;
+    }</div></div>`;
   }
   return `<div class="compare-plans">${line(person.name || "Użytkownik", theirs)}${line("Ty", mine)}</div>`;
 }
