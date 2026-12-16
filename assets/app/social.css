@@ -1,0 +1,376 @@
+header,
+.me,
+.bar {
+  flex-wrap: wrap;
+}
+nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+nav svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+nav button {
+  padding: 10px;
+  border-color: var(--line);
+  background: var(--card);
+}
+nav button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+nav div {
+  margin-left: 8px;
+  line-height: 1.2;
+}
+nav small {
+  display: block;
+  color: var(--mute);
+  margin-top: 4px;
+}
+#prefs-form details,
+#dlg article {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+#prefs-form summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+[hidden] {
+  display: none !important;
+}
+#dlg select,
+#email {
+  width: 100%;
+  margin: 8px 0;
+  padding: 9px;
+}
+#email {
+  max-width: 320px;
+  display: block;
+  margin: 10px auto;
+}
+#theme-tools {
+  max-width: 760px;
+  margin: auto;
+  padding: 10px 16px 0;
+}
+[data-tone="dark"] {
+  color-scheme: dark;
+  --ink: #f4f6fc;
+  --glint: #ffda8b;
+  --flare: #fa9cc9;
+  --spark: #8edaf4;
+  --maybe: #ffd585;
+}
+[data-theme="christmas"][data-tone="dark"] {
+  --bg: #172e58;
+  --card: #143432;
+  --line: #36534f;
+  --mute: #b5d1c9;
+  --sky: #315687;
+  --edge: #34716f;
+  --green: #ad3548;
+  --link: #91e6c6;
+  --banner: #205447;
+}
+[data-theme="new-year"][data-tone="dark"] {
+  --bg: #0d1026;
+  --card: #1d2040;
+  --line: #414669;
+  --mute: #c2c6e5;
+  --sky: #24224e;
+  --edge: #414279;
+  --green: #7044b4;
+  --link: #e2c6ff;
+  --banner: #382c69;
+}
+:root:not([data-theme="standard"]) body {
+  background: linear-gradient(var(--sky), var(--bg) 62%) fixed;
+  isolation: isolate;
+}
+#season {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+  color: var(--edge);
+}
+#season svg {
+  position: absolute;
+  bottom: 0;
+  opacity: 0.65;
+}
+
+.season-fx {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+body > .season-fx {
+  z-index: 1000;
+}
+#theme-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#theme-tools:has(#season-toggle) {
+  justify-content: flex-start;
+  flex-direction: row-reverse;
+}
+#season-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--card);
+  border: 1px solid var(--mute);
+  border-radius: 12px;
+  min-height: 46px;
+  font-weight: 600;
+}
+#season-toggle i {
+  background: var(--mute);
+  padding: 3px;
+  width: 38px;
+  border-radius: 14px;
+}
+#season-toggle i::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: white;
+  border-radius: 50%;
+}
+#season-toggle[aria-checked="true"] i {
+  background: var(--glint);
+}
+#season-toggle[aria-checked="true"] i::before {
+  transform: translateX(16px);
+  background: var(--card);
+}
+#season-toggle[aria-checked="true"] span {
+  color: var(--glint);
+}
+#fx-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 78px;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--mute);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+body > #fx-tools {
+  margin: 10px auto 0;
+}
+#fx-tools span {
+  position: relative;
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  height: 20px;
+  pointer-events: none;
+}
+#fx-tools i {
+  background: var(--mute);
+  opacity: 0.42;
+  width: 5px;
+  height: 7px;
+  border-radius: 2px;
+  transform-origin: bottom;
+}
+#fx-tools i:nth-child(2) {
+  height: 13px;
+}
+#fx-tools i:last-child {
+  height: 19px;
+}
+#fx-tools i.lit {
+  background: var(--glint);
+  opacity: 1;
+}
+#fx-tools[data-level="0"] span::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 9px;
+  width: 28px;
+  height: 2px;
+  background: var(--glint);
+  transform: rotate(44deg);
+  box-shadow: 0 1px var(--card);
+}
+#fx-tools:hover {
+  border-color: var(--glint);
+}
+@media (max-width: 415px) {
+  #theme-tools {
+    gap: 5px;
+  }
+}
+:root:not([data-theme="standard"]) header {
+  background:
+    radial-gradient(ellipse at top right, #ffffff20, transparent 58%),
+    var(--banner);
+  color: white;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-bottom: 3px solid var(--glint);
+}
+:root:not([data-theme="standard"]) header button {
+  color: white;
+  border-color: #ffffff75;
+}
+[data-theme="christmas"] header h1:before {
+  content: "❄ ";
+  color: #ffe0a2;
+}
+[data-theme="new-year"] header h1:before {
+  content: "✦ ";
+  color: #ffe0a2;
+}
+:root:not([data-theme="standard"]) nav,
+:root:not([data-theme="standard"]) .bar,
+:root:not([data-theme="standard"]) .pref-bar {
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  padding: 10px;
+  border-radius: 10px;
+}
+:root:not([data-theme="standard"]) .event {
+  box-shadow: 0 4px 14px #0000000a;
+}
+[data-tone="dark"] :is(dialog, input, select, textarea) {
+  background: var(--card);
+  color: var(--ink);
+}
+[data-tone="dark"] :is(a, .s-open) {
+  color: var(--link);
+}
+[data-tone="dark"] :is(.sf, .facts, .who) {
+  color: var(--mute);
+}
+:root:not([data-theme="standard"]) header h1 {
+  flex: 1 1 max-content;
+  font-size: clamp(1.2rem, 5vw, 1.65rem);
+}
+:root:not([data-theme="standard"]) header .me {
+  margin-left: auto;
+}
+:root:not([data-theme="standard"]) .bar > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-tone="dark"] .race-type svg {
+  filter: brightness(1.6);
+}
+[data-tone="dark"] :is(.fee-warning, .personal-warning, .collision-note) {
+  color: #ffda8b;
+}
+[data-tone="dark"] :is(.trash-purge, .err, .s-full) {
+  color: #ff9daa;
+}
+[data-tone="dark"] .import-diff .critical {
+  color: #463012;
+}
+[data-tone="dark"] .people-group h3 {
+  filter: brightness(1.9);
+}
+[data-tone="dark"] .people-row.people-self {
+  background: var(--bg);
+  color: var(--ink);
+}
+[data-tone="dark"] .people-you {
+  color: var(--link);
+}
+@media (max-width: 760px) {
+  #season {
+    opacity: 0.56;
+  }
+  :root:not([data-theme="standard"]) header {
+    padding: 12px;
+  }
+  :root:not([data-theme="standard"]) header h1 {
+    font-size: 1.6rem;
+  }
+}
+@media (max-width: 540px) {
+  nav {
+    flex-wrap: wrap;
+  }
+  nav div {
+    flex-basis: 100%;
+    margin: 4px 0;
+  }
+  .me button {
+    padding: 5px 7px;
+  }
+  .bar button {
+    margin: 3px 0;
+  }
+}
+.tutorial ol {
+  margin: 12px 0 0;
+  padding-left: 1.5em;
+}
+.tutorial li + li {
+  margin-top: 12px;
+}
+.tutorial strong {
+  display: block;
+}
+:root[data-theme="christmas"] header {
+  position: relative;
+  padding-top: 36px;
+}
+[data-theme="christmas"] header::before {
+  content: "";
+  position: absolute;
+  inset: 0 10px auto;
+  height: 31px;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22172%22%20height%3D%2231%22%20viewBox%3D%220%200%20172%2031%22%3E%3Cpath%20d%3D%22M0%200Q43%2016%2086%200Q129%2016%20172%200M43%208v6M129%208v5%22%20fill%3D%22none%22%20stroke%3D%22%23e0b667%22%2F%3E%3Cg%20fill%3D%22%23ffd889%22%3E%3Cpath%20id%3D%22star%22%20d%3D%22M13%204l1.5%204%204.5%20.3-3.6%202.8%201.2%204.3-3.6-2.5-3.6%202.5%201.2-4.3-3.6-2.8%204.5-.3Z%22%2F%3E%3Cuse%20href%3D%22%23star%22%20x%3D%22146%22%2F%3E%3Ccircle%20cx%3D%2269%22%20cy%3D%225%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%22104%22%20cy%3D%225%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%22129%22%20cy%3D%2218%22%20r%3D%225%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2243%22%20cy%3D%2220%22%20r%3D%227%22%20fill%3D%22%23d53e4e%22%2F%3E%3Cpath%20d%3D%22M36%2019l3%202%204-3%204%203%203-2M125%2018h8%22%20stroke%3D%22%23fff1cd%22%20fill%3D%22none%22%2F%3E%3Ccircle%20cx%3D%2241%22%20cy%3D%2216%22%20r%3D%221.4%22%20fill%3D%22white%22%2F%3E%3C%2Fsvg%3E")
+    repeat-x center top;
+  pointer-events: none;
+}
+#test-day {
+  display: block;
+  margin: 10px auto;
+  padding: 10px;
+  background: #ffdf91;
+  color: #342506;
+  font-weight: 600;
+}
+.friend-mark svg {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: middle;
+  color: var(--link, var(--green));
+}

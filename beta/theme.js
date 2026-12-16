@@ -30,9 +30,7 @@ function showTestDate() {
   document.querySelector("#app").before(button);
 }
 document.addEventListener("DOMContentLoaded", showTestDate);
-const themePreview = false;
-const themeNames = { auto: "Automatyczny", standard: "Klasyczny" };
-Object.assign(themeNames, { christmas: "Święta", "new-year": "Nowy Rok" });
+const themeNames = { christmas: "Święta", "new-year": "Nowy Rok" };
 let themeUser = null,
   season = seasonalTheme(calendarToday());
 function themeKey() {
@@ -42,23 +40,7 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let stopEffects = () => {};
 function selectedTheme() {
   if (!themeUser) return "standard";
-  const key = (
-    localStorage.getItem(themeKey()) ||
-    (themeUser.is_admin && localStorage.theme) ||
-    "auto"
-  ).replace(/(-dark)?(-still)?$/, "");
-  return key === "standard" ||
-    (themeUser.is_admin && Object.hasOwn(themeNames, key))
-    ? key
-    : "auto";
-}
-function themeOptions() {
-  return Object.entries(themeNames)
-    .map(
-      ([v, n]) =>
-        `<option value="${v}" ${selectedTheme() === v ? "selected" : ""}>${n}</option>`,
-    )
-    .join("");
+  return localStorage.getItem(themeKey()) === "standard" ? "standard" : "auto";
 }
 function seasonalTheme(now) {
   if (now.getMonth() === 11 && now.getDate() >= 24) return "christmas";
@@ -80,10 +62,6 @@ function applyTheme() {
   for (const link of document.querySelectorAll("[data-seasonal-icon]"))
     link.href = "../assets/icons/" + theme + "/" + link.dataset.seasonalIcon;
   if (!document.body) return;
-  const pick = document.querySelector("#dev-theme");
-  if (pick) pick.value = option;
-  const toggle = document.querySelector("#season-toggle");
-  if (toggle) toggle.setAttribute("aria-checked", String(theme !== "standard"));
   stopEffects();
   document.querySelector("#fx-tools")?.remove();
   document.querySelector("#season")?.remove();
@@ -166,39 +144,26 @@ reduced.addEventListener("change", () => {
 
 function syncTheme(user, now = calendarToday()) {
   const next = seasonalTheme(now);
-  if (
-    user?.user_id === themeUser?.user_id &&
-    user?.is_admin === themeUser?.is_admin &&
-    next === season
-  )
-    return;
-  themeUser = user ? { user_id: user.user_id, is_admin: user.is_admin } : null;
+  if (user?.user_id === themeUser?.user_id && next === season) return;
+  themeUser = user ? { user_id: user.user_id } : null;
   season = next;
   document.querySelector("#theme-tools")?.remove();
-  if (user && (user.is_admin || season !== "standard")) {
+  if (user && season !== "standard") {
     const bar = document.createElement("div");
     bar.id = "theme-tools";
-    if (user.is_admin) {
-      bar.innerHTML = `<label>${themePreview ? "DEV · " : ""}Motyw<select id="dev-theme">${themeOptions()}</select></label>`;
-      bar.querySelector("select").onchange = (e) => {
-        localStorage.setItem(themeKey(), e.target.value);
-        applyTheme();
-      };
-    } else {
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.id = "season-toggle";
-      toggle.setAttribute("role", "switch");
-      toggle.innerHTML = `<span aria-hidden="true">${season === "christmas" ? "❄" : "✦"}</span> ${themeNames[season]} <i aria-hidden="true"></i>`;
-      toggle.onclick = () => {
-        localStorage.setItem(
-          themeKey(),
-          selectedTheme() === "standard" ? "auto" : "standard",
-        );
-        applyTheme();
-      };
-      bar.append(toggle);
-    }
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.id = "season-toggle";
+    toggle.setAttribute("role", "switch");
+    toggle.innerHTML = `<span aria-hidden="true">${season === "christmas" ? "❄" : "✦"}</span> ${themeNames[season]} <i aria-hidden="true"></i>`;
+    toggle.onclick = () => {
+      localStorage.setItem(
+        themeKey(),
+        selectedTheme() === "standard" ? "auto" : "standard",
+      );
+      applyTheme();
+    };
+    bar.append(toggle);
     document.body.prepend(bar);
   }
   applyTheme();
