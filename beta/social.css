@@ -374,3 +374,72 @@ body > #fx-tools {
   vertical-align: middle;
   color: var(--link, var(--green));
 }
+.person-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+.person-filter button,
+.person-list button,
+.profile-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  background: var(--card);
+  border-color: var(--line);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.person-filter svg {
+  width: 20px;
+  height: 20px;
+}
+#person-picker {
+  flex: 1;
+  min-width: 0;
+}
+#person-picker span {
+  margin-left: auto;
+}
+#all-friends {
+  font-size: 22px;
+  min-width: 44px;
+  justify-content: center;
+}
+.person-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.profile-link {
+  padding: 4px;
+  text-align: left;
+  min-width: 0;
+}
+.compare-plans {
+  clear: both;
+  font-size: 0.88rem;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.compare-plans > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+.compare-plans .chip {
+  margin: 0;
+  display: inline-block;
+}
+.compare-plans button {
+  font-size: 0.85rem;
+}
+nav div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
