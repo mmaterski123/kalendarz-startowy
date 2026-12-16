@@ -6,7 +6,7 @@ const tabs = [
   ],
   [
     "Znajomi",
-    "Starty znajomych ze statusem Zapisany/a lub Chętnie",
+    "Liczniki pokazują tylko zapisanych i chętnych wśród znajomych.",
     "M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21a7 7 0 0 1 14 0M16 5a4 4 0 0 1 0 7m2 3q4 1 4 6",
   ],
   [
@@ -26,6 +26,19 @@ function changeTab(i) {
 function follows(u) {
   return u?.founder || S.prefs.friends?.includes(u?.user_id);
 }
+function isFriend(uid) {
+  return uid !== S.me.user_id && !!S.users[uid] && !!follows(S.users[uid]);
+}
+function friendCounts(ids) {
+  const races = new Set(ids), signed = new Set(), keen = new Set();
+  for (const x of S.rsvps) {
+    if (!races.has(x.race_id) || !isFriend(x.user_id)) continue;
+    if (x.status === "signed") signed.add(x.user_id);
+    if (x.status === "keen") keen.add(x.user_id);
+  }
+  for (const uid of signed) keen.delete(uid);
+  return {signed:signed.size, keen:keen.size};
+}
 function inTab(e) {
   if (S.tab === 2) return true;
   if (e.personal) return S.tab === 0;
@@ -37,8 +50,7 @@ function inTab(e) {
           x.race_id === r.id &&
           (S.tab === 0
             ? x.user_id === S.me.user_id
-            : x.user_id !== S.me.user_id &&
-              follows(S.users[x.user_id]) &&
+            : isFriend(x.user_id) &&
               ["signed", "keen"].includes(x.status)),
       ),
   );

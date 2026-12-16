@@ -376,10 +376,10 @@ function collisionLabel(x) {
   );
 }
 function countPair(ids, id, kind) {
-  const p = (kind === "race" ? S.counts : S.evCounts)[id] || {};
+  const p = S.tab === 1 ? friendCounts(ids) : (kind === "race" ? S.counts : S.evCounts)[id] || {};
   const signed = Number(p.signed || 0),
     keen = Number(p.keen || 0);
-  return `<button type="button" class="participant-count" data-people="${id}" data-kind="${kind}" aria-label="Deklaracje: ${signed} zapisanych, ${keen} chętnych. Pokaż szczegóły" title="Pokaż deklaracje"><span class="signed-count" title="Zapisani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>${signed}</span><span title="Chętni, bez zapisanych">${usersIcon()}${keen}</span></button>`;
+  return `<button type="button" class="participant-count" data-people="${id}" data-kind="${kind}" aria-label="${S.tab === 1 ? "Znajomi" : "Deklaracje"}: ${signed} zapisanych, ${keen} chętnych. Pokaż szczegóły" title="Pokaż deklaracje"><span class="signed-count" title="Zapisani"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>${signed}</span><span title="Chętni, bez zapisanych">${usersIcon()}${keen}</span></button>`;
 }
 function openPeople(id, kind, tab = "people") {
   const d = $("#dlg"),
@@ -405,6 +405,7 @@ function openPeople(id, kind, tab = "people") {
       people.size +
       ")</h3>" +
       ([...people]
+        .sort(([a],[b]) => Number(isFriend(b)) - Number(isFriend(a)))
         .map(([uid, names]) => {
           const u = S.users[uid] || (uid === S.me.user_id ? S.me : null);
           const own = uid === S.me.user_id;
@@ -415,6 +416,7 @@ function openPeople(id, kind, tab = "people") {
             (u ? avatar(u) : "") +
             "<div>" +
             esc(u?.name || "Użytkownik") +
+            (isFriend(uid) ? ' <span class="friend-mark" role="img" aria-label="Znajomy" title="Znajomy">'+usersIcon()+'</span>' : "") +
             (own ? ' <span class="people-you">Ty</span>' : "") +
             (race
               ? ""
@@ -474,7 +476,7 @@ function openPeople(id, kind, tab = "people") {
         esc(S.error || "") +
         "</p>"
       : S.me.approved
-        ? groups
+        ? (S.tab === 1 ? '<p class="sf">Tu widzisz wszystkie udostępnione Ci deklaracje. W każdej grupie znajomi są na początku.</p>' : '') + groups
         : "<p>Listę uczestników zobaczysz po zatwierdzeniu konta.</p>") +
     '<button id="people-close">Zamknij</button>';
   if (!d.open) d.showModal();
@@ -541,17 +543,6 @@ function raceHtml(r) {
       .filter(Boolean)
       .join(" · ") +
     (fee ? ` · wpisowe <strong>${esc(fee)}</strong>${feeWarning(r.fees)}` : "");
-  const going =
-    Number(S.counts[r.id]?.signed || 0) + Number(S.counts[r.id]?.keen || 0);
-  const who = STATUSES.map(([k, label]) => {
-    const people = S.rsvps
-      .filter((x) => x.race_id === r.id && x.status === k)
-      .map((x) => S.users[x.user_id])
-      .filter(Boolean);
-    return people.length
-      ? `<div><b>${label} (${people.length})</b>${people.map((u) => `<span>${avatar(u)}${esc(u.name)}</span>`).join("")}</div>`
-      : "";
-  }).join("");
   const myLabel = STATUSES.find(([k]) => k === mine)?.[1];
   const conflicts = COLLISION_STATUSES.has(mine) ? personalCollisions(r) : [];
   return `<details class="race" data-id="${r.id}" ${S.quick || S.open.has(r.id) ? "open" : ""}>
@@ -604,7 +595,6 @@ function card(e) {
     " " +
     d2.getFullYear();
   const canEdit = e.created_by === S.me.user_id || S.me.is_admin;
-  const n = S.evCounts[e.id] || 0;
   const ids = races.map((r) => r.id);
   const best = STATUSES.map(([k]) => k).find((k) =>
     S.rsvps.some(
@@ -1923,3 +1913,4 @@ document.addEventListener(
   },
   true,
 );
+

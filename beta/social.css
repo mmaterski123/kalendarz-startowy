@@ -391,3 +391,9 @@ body > #fx-tools {
   color:#342506;
   font-weight:600;
 }
+.friend-mark svg {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: middle;
+  color: var(--link, var(--green));
+}
