@@ -278,6 +278,84 @@ async function load() {
   }
 }
 
+const emptyFilters = () => ({text:"", min:"", max:"", types:[], order:"date"});
+let filters = emptyFilters();
+const normalizeSearch = value => String(value || "").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replaceAll("ł","l");
+
+function filterCalendar(events) {
+  const {text,min,max,types,order} = filters;
+  const byRace = min !== "" || max !== "" || types.length;
+  const query = normalizeSearch(text);
+  const distances = new Map();
+  const result = events.filter(e => {
+    if (query && !normalizeSearch([e.name,e.location].join(" ")).includes(query)) return false;
+    if (!byRace && order !== "distance") return true;
+    const races = e.personal ? [] : visibleRaces(e);
+    const matching = races.filter(r => (!types.length || types.includes(r.type)) &&
+      (min === "" || (r.distance_km != null && +r.distance_km >= +min)) &&
+      (max === "" || (r.distance_km != null && +r.distance_km <= +max)));
+    distances.set(e, Math.min(...matching.map(r => Number(r.distance_km ?? Infinity))));
+    return !byRace || matching.length > 0;
+  });
+  if (order === "distance") result.sort((a,b) => distances.get(a)-distances.get(b));
+  if (order === "name") result.sort((a,b) => a.name.localeCompare(b.name,"pl",{numeric:true}));
+  return result;
+}
+
+function filterControls() {
+  const active = filters.text || filters.min || filters.max || filters.types.length || filters.order !== "date";
+  return `<span class="filter-tools"><button id="filters" aria-haspopup="dialog" class="${active ? "primary" : ""}">Filtry${active ? " •" : ""}</button>${active ? ' <button id="clear-filters">Wyczyść</button>' : ""}</span>`;
+}
+
+function setFilters(next) {
+  filters = next;
+  render();
+  $("#filters").focus({preventScroll:true});
+}
+
+function openFilters() {
+  const dlg = $("#dlg");
+  dlg.innerHTML = `<form id="filter-form">
+    <h2>Filtry i sortowanie</h2>
+    <label>Nazwa lub miejscowość<input name="query" type="search" placeholder="np. Poznań" autofocus></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <label>Od (km)<input name="low" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Do (km)<input name="high" type="number" step="any" min="0" inputmode="decimal"></label>
+    </div>
+    <fieldset style="border:1px solid var(--line);border-radius:8px;margin:14px 0;padding:10px">
+      <legend>Dyscypliny</legend>
+      <small class="sf">Bez zaznaczenia uwzględniamy wszystkie widoczne dyscypliny.</small>
+      ${DISCIPLINES.map(k => `<label class="pref-option"><input name="sport" type="checkbox" value="${k}" ${filters.types.includes(k) ? "checked" : ""}>${esc(TYPES[k])}</label>`).join("")}
+    </fieldset>
+    <label>Sortuj według<select name="ordering">
+      <option value="date">Daty – od najbliższych</option>
+      <option value="name">Nazwy – A–Z</option>
+      <option value="distance">Dystansu – od najkrótszego</option>
+    </select></label>
+    <p role="alert" class="err"></p>
+    <div class="row" style="flex-wrap:wrap"><button type="button" id="reset-filter">Wyczyść</button><button type="button" id="cancel-filter">Anuluj</button><button class="primary" type="submit">Zastosuj</button></div>
+  </form>`;
+  const form = $("#filter-form"), fields = form.elements;
+  fields.query.value = filters.text;
+  fields.low.value = filters.min;
+  fields.high.value = filters.max;
+  fields.ordering.value = filters.order;
+  $("#cancel-filter").onclick = () => dlg.close();
+  $("#reset-filter").onclick = () => {dlg.close(); setFilters(emptyFilters());};
+  form.onsubmit = ev => {
+    ev.preventDefault();
+    const min = fields.low.value, max = fields.high.value;
+    if (min && max && +min > +max) {
+      form.querySelector(".err").textContent = "Górna granica dystansu musi być co najmniej równa dolnej.";
+      fields.high.focus();
+      return;
+    }
+    dlg.close();
+    setFilters({text:fields.query.value.trim(),min,max,types:new FormData(form).getAll("sport"),order:fields.ordering.value});
+  };
+  dlg.showModal();
+}
+
 function render() {
   syncTheme(S.session && S.me?.approved && !S.me.blocked ? S.me : null);
   const app = $("#app");
@@ -304,7 +382,7 @@ function render() {
   const dated = [...S.events, ...(S.personal || [])]
     .sort((a, b) => a.event_date.localeCompare(b.event_date))
     .filter((e) => S.past || (e.end_date || e.event_date) >= today);
-  const list = dated.filter((e) => inTab(e) && (e.personal || eventVisible(e)));
+  const list = filterCalendar(dated.filter((e) => inTab(e) && (e.personal || eventVisible(e))));
   app.classList.toggle("quick-mode", S.quick);
   app.innerHTML = `
     <header><h1>Kalendarz startowy β</h1>
@@ -313,10 +391,12 @@ function render() {
 ${ok ? navigation() : ""}${ok && S.tab === 1 ? personFilter() : ""}    ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
     <div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> <button id="personal">+ Prywatne</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
       <label><input type="checkbox" id="past" ${S.past ? "checked" : ""}> Pokaż minione</label></div>
-    <div class="pref-bar"><label ${selectedPerson() ? "hidden" : ""}><input type="checkbox" id="show-all" ${S.showAll ? "checked" : ""}> Pokaż wszystkie dyscypliny i statusy</label><span class="sf">${list.length} / ${dated.length} wydarzeń</span></div>
+    <div class="pref-bar">${filterControls()}<label ${selectedPerson() ? "hidden" : ""}><input type="checkbox" id="show-all" ${S.showAll ? "checked" : ""}> Pokaż wszystkie dyscypliny i statusy</label><span class="sf">${list.length} / ${dated.length} wydarzeń</span></div>
     ${!S.prefsReady ? '<p class="sf">Ustawienia niedostępne – wyświetlamy wszystkie wydarzenia.</p>' : ""}
     ${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}
     ${list.length ? list.map((e) => (e.personal ? personalCard(e) : card(e))).join("") : `<div class="panel center">Brak wydarzeń pasujących do filtrów.</div>`}`;
+  $("#filters").onclick = openFilters;
+  if ($("#clear-filters")) $("#clear-filters").onclick = () => setFilters(emptyFilters());
 }
 
 const fmt = (d, o) => new Date(d + "T00:00").toLocaleDateString("pl-PL", o);
