@@ -93,6 +93,15 @@ function visibleRaces(e) {
 // BEGIN RELEASE DATA
 const releases = [
   {
+    "title": "24 grudnia 2026 · 2.1.0-beta.5",
+    "version": "2.1.0-beta.5",
+    "published": false,
+    "changes": [
+      "W ustawieniach możesz odświeżyć aplikację i sprawdzić, jak zainstalować ją ponownie.",
+      "Dodano ikony dopasowane do kształtu ikon na Androidzie."
+    ]
+  },
+  {
     "title": "24 grudnia 2026 · 2.1.0-beta.4",
     "version": "2.1.0-beta.4",
     "published": false,
@@ -198,8 +207,17 @@ function openPreferences() {
     p = S.prefs;
   dlg.innerHTML = `<form id="prefs-form"><h2>Moje ustawienia</h2>${socialFields(p)}<p class="sf">Preferencje zapisujemy na Twoim koncie.</p><fieldset><legend>Interesujące mnie dyscypliny</legend>${DISCIPLINES.map((k) => `<label class="pref-option"><input type="checkbox" name="discipline" value="${k}" ${p.disciplines.includes(k) ? "checked" : ""}> ${esc(TYPES[k])}</label>`).join("")}</fieldset><fieldset><legend>Wyświetlanie konkurencji</legend><p class="sf">Jeśli wydarzenie obejmuje kilka dyscyplin:</p><label class="pref-option"><input type="radio" name="mixed_mode" value="matching" ${p.mixed_mode === "matching" ? "checked" : ""}> Pokazuj tylko wybrane przeze mnie dyscypliny</label><label class="pref-option"><input type="radio" name="mixed_mode" value="all" ${p.mixed_mode === "all" ? "checked" : ""}> Pokazuj również pozostałe konkurencje tego wydarzenia</label></fieldset><label class="pref-option"><input type="checkbox" name="hide_out" ${p.hide_out ? "checked" : ""}> Ukrywaj wydarzenia, z których rezygnuję</label><p class="sf">Wydarzenie ukryje się, gdy wszystkie pasujące konkurencje mają status Odpadam.</p><p id="pref-error" class="err"></p><div class="row"><button type="button" id="pref-cancel">Anuluj</button><button class="primary" type="submit">Zapisz</button></div></form>`;
   dlg.showModal();
-  $("#prefs-form > .row:last-child").insertAdjacentHTML("beforebegin", `<div id="install-option"><button type="button">Zainstaluj kalendarz</button><p class="sf">Aby dodać kalendarz do ekranu głównego, otwórz menu przeglądarki lub „Udostępnij” na iPhonie i wybierz dodanie do ekranu głównego.</p></div>` + releaseHistory());
+  $("#prefs-form > .row:last-child").insertAdjacentHTML("beforebegin", `<section class="app-tools"><h3>Aplikacja</h3>
+    <div class="row"><button id="refresh-calendar" type="button">Odśwież aplikację</button>
+    <button id="install-option" type="button">Zainstaluj kalendarz</button></div>
+    <p class="sf" id="install-guide" hidden role="status"></p></section>` + releaseHistory());
   refreshInstall();
+  const initial = JSON.stringify([...new FormData($("#prefs-form"))]);
+  $("#refresh-calendar").onclick = () => {
+    if(initial !== JSON.stringify([...new FormData($("#prefs-form"))]) &&
+       !confirm("Odświeżenie usunie niezapisane zmiany ustawień. Kontynuować?")) return;
+    location.reload();
+  };
   $("#pref-cancel").onclick = () => dlg.close();
   $("#prefs-form").onsubmit = async (ev) => {
     ev.preventDefault();

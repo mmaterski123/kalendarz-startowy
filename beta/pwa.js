@@ -19,18 +19,23 @@ function saveCalendar(state, statuses, endpoint){
     localStorage.setItem(snapshotKey,JSON.stringify({uid,sessionKey,events,at:Date.now()}));
   } catch { forgetCalendar(); }
 }
+const standaloneMode=matchMedia("(display-mode: standalone)");
 function refreshInstall(){
-  const target=document.getElementById("install-option");
-  if(!target) return;
-  target.hidden=matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
-  const button=target.querySelector("button");
-  button.hidden=!installPrompt;
-  target.querySelector("p").hidden=!!installPrompt;
+  const button=document.getElementById("install-option"), guide=document.getElementById("install-guide");
+  if(!button || !guide) return;
+  button.hidden=standaloneMode.matches || navigator.standalone===true;
+  button.textContent=installPrompt?"Zainstaluj kalendarz":"Jak zainstalować?";
+  guide.hidden=true;
+  const help=()=>{
+    guide.textContent="Android: otwórz stronę w Chrome i wybierz ⋮ → Dodaj do ekranu głównego → Zainstaluj. Na iPhonie w Safari wybierz Udostępnij → Do ekranu początkowego. Na komputerze sprawdź ikonę instalacji w pasku adresu. Po odinstalowaniu odśwież aplikację i sprawdź menu ponownie.";
+    guide.hidden=false;
+  };
   button.onclick=async()=>{
     const prompt=installPrompt;
-    if(!prompt) return;
+    if(!prompt){guide.hidden?help():guide.hidden=true;return}
     installPrompt=null;
-    try { await prompt.prompt(); } finally { refreshInstall(); }
+    refreshInstall();
+    try { await prompt.prompt(); } catch { help(); }
   };
 }
 window.addEventListener("beforeinstallprompt",event=>{
@@ -40,8 +45,10 @@ window.addEventListener("beforeinstallprompt",event=>{
 });
 window.addEventListener("appinstalled",()=>{
   installPrompt=null;
-  document.getElementById("install-option")?.setAttribute("hidden","");
+  refreshInstall();
 });
+standaloneMode.addEventListener("change",refreshInstall);
+window.addEventListener("pageshow",refreshInstall);
 if("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"})
     .catch(error=>console.warn("Tryb offline niedostępny",error));
