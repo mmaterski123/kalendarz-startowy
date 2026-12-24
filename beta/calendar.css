@@ -1049,3 +1049,7 @@ details.event[open] > summary .date::after {
 #calendar-feed details { margin-top:12px; }
 #calendar-feed summary { cursor:pointer; }
 #calendar-feed .feed-link input { width:100%; min-width:0; }
+
+.google-start { margin:14px 0; }
+.google-start a {display:inline-block;padding:10px 12px;border:1px solid currentColor;border-radius:10px;font-weight:600;}
+.google-start small {display:block;margin-top:6px;line-height:1.4;}

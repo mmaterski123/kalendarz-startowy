@@ -179,7 +179,7 @@ function setupFeed(){
         <div class="feed-link"></div>
         <details><summary>Jak podłączyć kalendarz?</summary>
         <p>Wybierz subskrypcję z adresu URL, aby pobierać zmiany. W Google Calendar na komputerze wybierz „Inne kalendarze” → „+” → „Z adresu URL”. W Outlooku w przeglądarce wybierz „Dodaj kalendarz” → „Subskrybuj z Internetu”. W Kalendarzu Apple dodaj subskrybowany kalendarz.</p>
-        <p>Odświeżanie zależy od aplikacji kalendarza. Godziny startów podajemy według czasu polskiego. Bez godziny start będzie całodniowy.</p></details>`;
+        <p>Odświeżanie zależy od aplikacji kalendarza. Godziny startów podajemy według czasu polskiego. Czas startu szacujemy na 30 minut za każde rozpoczęte 5 km, minimum godzinę. Bez godziny start będzie całodniowy.</p></details>`;
       target.querySelectorAll("[data-feed]").forEach(b=>b.onclick=()=>{
         if(!active||confirm("Obecny link przestanie działać we wszystkich kalendarzach. Kontynuować?"))change(b.dataset.feed);
       });

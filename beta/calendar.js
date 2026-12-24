@@ -93,6 +93,15 @@ function visibleRaces(e) {
 // BEGIN RELEASE DATA
 const releases = [
   {
+    "title": "24 grudnia 2026 · 2.1.0-beta.8",
+    "version": "2.1.0-beta.8",
+    "published": false,
+    "changes": [
+      "Starty z godziną mają szacowany czas zakończenia w iCal. Obecny link nadal działa.",
+      "Przy statusie „Zapisany/a” możesz dodać osobną kopię biegu do głównego Kalendarza Google. Taka kopia nie aktualizuje się automatycznie."
+    ]
+  },
+  {
     "title": "24 grudnia 2026 · 2.1.0-beta.7",
     "version": "2.1.0-beta.7",
     "published": false,
@@ -778,6 +787,32 @@ function openSuggestion() {
 function resourceLink(url,label){
   return isUrl(url)?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`:"";
 }
+function googleRaceLink(r) {
+  const event=S.events.find(e=>e.id===r.event_id);
+  if(!event)return "";
+  const day=r.race_date||event.event_date;
+  const zone="Europe/Warsaw";
+  const minutes=Math.max(60,30*Math.ceil((Number(r.distance_km)||0)/5));
+  const compact=d=>d.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  let dates, hint;
+  if(r.start_time){
+    const target=Date.parse(day+"T"+r.start_time+"Z");
+    const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:zone,timeZoneName:"longOffset"});
+    const offsetAt=ms=>fmt.formatToParts(new Date(ms)).find(x=>x.type==="timeZoneName").value.slice(3);
+    const winter=target-3600000;
+    const start=Date.parse(day+"T"+r.start_time+offsetAt(winter));
+    dates=compact(new Date(start))+"/"+compact(new Date(start+minutes*60000));
+    hint="Szacowany czas: "+Math.floor(minutes/60)+" godz."+(minutes%60?" 30 min":"");
+  }else{
+    dates=day.replaceAll("-","")+"/"+compact(new Date(Date.parse(day+"T00:00:00Z")+86400000)).slice(0,8);
+    hint="Bez godziny startu · cały dzień";
+  }
+  const query=new URLSearchParams({action:"TEMPLATE",text:[event.name,r.name||r.distance].filter(Boolean).join(" · "),
+    dates,stz:zone,etz:zone,location:event.location||"",details:[event.date_confirmed===false?"Termin wstępny":"",r.distance,isUrl(event.url)?event.url:""].filter(Boolean).join("\n")});
+  return `<div class="google-start"><a target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/render?${esc(query.toString())}">Dodaj do Kalendarza Google ↗</a>
+    <small class="sf">${hint}. Osobna kopia bez aktualizacji. Jeśli korzystasz z „Moich startów”, możesz zobaczyć ten bieg dwa razy.</small></div>`;
+}
+
 function raceHtml(r) {
   const declaration = S.rsvps.find(
     (x) => x.race_id === r.id && x.user_id === S.me.user_id,
@@ -819,7 +854,7 @@ function raceHtml(r) {
         ([k, l]) =>
           `<button data-rsvp="${r.id}" data-status="${k}" aria-pressed="${mine === k}" style="${mine === k ? `background:var(--${k});border-color:var(--${k})` : ""}">${l}</button>`,
       ).join("")}</div>
-      ${mine==="signed"?`<div class="bib-edit"><label>Nr startowy <input type="text" maxlength="32" autocomplete="off" placeholder="np. 007A" value="${esc(declaration.bib_number||"")}"></label>
+      ${mine==="signed"?`${googleRaceLink(r)}<div class="bib-edit"><label>Nr startowy <input type="text" maxlength="32" autocomplete="off" placeholder="np. 007A" value="${esc(declaration.bib_number||"")}"></label>
       <button type="button" data-bib="${r.id}">Zapisz numer</button>
       <small class="sf" role="status">Widoczny razem z deklaracją. Puste pole usuwa numer.</small></div>`:""}
       </div></details>`;
