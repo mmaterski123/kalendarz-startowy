@@ -75,7 +75,7 @@ function eligibleRaces(e) {
   return S.races.filter((r) => r.event_id === e.id && raceMatchesPrefs(r));
 }
 function eventVisible(e) {
-  if (selectedPerson()) return true;
+  if (S.tab===0 || selectedPerson()) return true;
   if (S.showAll) return true;
   const all = S.races.filter((r) => r.event_id === e.id),
     matched = eligibleRaces(e);
@@ -86,15 +86,135 @@ function eventVisible(e) {
 }
 function visibleRaces(e) {
   const all = S.races.filter((r) => r.event_id === e.id);
-  return selectedPerson() || S.showAll || S.prefs.mixed_mode === "all"
+  return S.tab===0 || selectedPerson() || S.showAll || S.prefs.mixed_mode === "all"
     ? all
     : all.filter(raceMatchesPrefs);
+}
+// BEGIN RELEASE DATA
+const releases = [
+  {
+    "title": "24 grudnia 2026 · 2.1.0",
+    "version": "2.1.0",
+    "published": true,
+    "changes": [
+      "W ustawieniach możesz zainstalować aplikację. Bez internetu sprawdzisz ostatnio pobrany kalendarz i swoje deklaracje.",
+      "W „Moim kalendarzu” zobaczysz prywatne wydarzenia oraz starty „Zapisany/a” i „Chętnie”. Pozostałe deklaracje włączysz w menu „Pokaż”.",
+      "Szukaj zawodów po nazwie lub miejscowości i filtruj je według dystansu oraz dyscypliny.",
+      "Połącz „Moje starty” z Kalendarzem Google, Outlookiem lub kalendarzem Apple. Automatycznie pojawią się tam tylko starty „Zapisany/a”.",
+      "W ustawieniach włącz powiadomienia o zmianach zapisów, opłat i dostępności miejsc. Gdy ktoś dołączy do aplikacji, możesz dodać tę osobę do znajomych.",
+      "Na karcie wydarzenia wpiszesz swój numer startowy. ✅ oznacza potwierdzoną obecność na liście startowej.",
+      "Dodaliśmy motywy okolicznościowe. Wesołych Świąt i do zobaczenia na trasie! 🎄"
+    ]
+  },
+  {
+    "title": "Szczegóły wydania 2.1.0",
+    "version": null,
+    "published": true,
+    "changes": [
+      "✅ przy deklaracji oznacza potwierdzoną obecność na liście startowej. Numer startowy może pojawić się później.",
+      "Karty wydarzeń pokazują też deklaracje „Raczej nie” i „Odpadam”.",
+      "W „Moim kalendarzu” domyślnie widać prywatne wydarzenia i starty ze statusem „Zapisany/a” lub „Chętnie”. Pozostałe deklaracje możesz włączyć na liście.",
+      "Numer startowy i przycisk Kalendarza Google znajdziesz po rozwinięciu wydarzenia w sekcji „Twój start”. Przy kilku startach każdy ma własny numer.",
+      "Starty z godziną mają szacowany czas zakończenia w iCal. Obecny link nadal działa.",
+      "Przy statusie „Zapisany/a” możesz dodać osobną kopię biegu do głównego Kalendarza Google. Taka kopia nie aktualizuje się automatycznie.",
+      "Przy statusie „Zapisany/a” możesz dodać numer startowy. Zobaczą go osoby, którym pokazujesz deklarację.",
+      "W powiadomieniach znajdziesz zmiany dotyczące Twoich zawodów. W ustawieniach możesz dodatkowo włączyć Push o miejscach i zapisach.",
+      "W ustawieniach utworzysz prywatny link iCal do swoich zapisanych startów.",
+      "W ustawieniach możesz włączyć powiadomienia na tym urządzeniu, wybrać kategorie.",
+      "Do wydarzenia można dodać regulamin, a do każdej konkurencji oddzielną listę startową i wyniki.",
+      "W ustawieniach możesz odświeżyć aplikację i sprawdzić, jak zainstalować ją ponownie.",
+      "Dodano ikony dopasowane do kształtu ikon na Androidzie.",
+      "Poprawiono podgląd kalendarza po utracie połączenia.",
+      "Ikony okolicznościowe są teraz niezależne od wybranego motywu.",
+      "Po pierwszej wizycie na tym urządzeniu kalendarz zapamięta obecnych uczestników. Gdy dołączą kolejne osoby, w powiadomieniach możesz dodać je do znajomych lub pominąć.",
+      "Kalendarz możesz zainstalować z poziomu ustawień lub menu przeglądarki.",
+      "Bez internetu otworzysz ostatnio pobraną listę nadchodzących zawodów i sprawdzisz swoje deklaracje. Po połączeniu znów możesz je zmieniać.",
+      "Po aktualizacji zobaczysz krótkie podsumowanie nowości. Historię zmian znajdziesz też w ustawieniach.",
+      "W jednym oknie możesz wyszukać zawody po nazwie lub miejscowości, wybrać dystans i dyscyplinę oraz zmienić sortowanie.",
+      "Przy łączeniu filtrów dystans i dyscyplina muszą pasować do tej samej konkurencji."
+    ]
+  },
+  {
+    "title": "16 grudnia 2026 · Aktualizacja po wydaniu 2.0",
+    "version": null,
+    "published": true,
+    "changes": [
+      "Możesz porównać swój kalendarz z kalendarzem znajomej osoby i szybko znaleźć wspólne starty.",
+      "Przy porównywaniu łatwiej rozpoznać, kto wybrał który dystans."
+    ]
+  },
+  {
+    "title": "16 grudnia 2026 · 2.0",
+    "version": null,
+    "published": true,
+    "changes": [
+      "Dodano kalendarze znajomych i wyróżnienie znajomych na liście uczestników.",
+      "Możesz wybrać, komu pokazujesz swoje deklaracje.",
+      "Dodano powiadomienia i motywy okolicznościowe."
+    ]
+  }
+];
+const appVersion = releases[0].version;
+// END RELEASE DATA
+const releaseChannel = "prod";
+const releaseKey = "calendar_seen_" + releaseChannel;
+let displayedFor = null;
+function releaseList(entries) {
+  return entries.map(item => `<section class="release"><h3>${esc(item.title)}</h3><ul>${item.changes.map(line => `<li>${esc(line)}</li>`).join("")}</ul></section>`).join("");
+}
+function releaseHistory() {
+  return `<details class="release-history"><summary>Historia zmian · ${esc(appVersion)}</summary>${releaseList(releases)}</details>`;
+}
+function showNews() {
+  const user = S.session?.user, dlg = $("#dlg");
+  if (!user || !S.me?.approved || dlg.open || !S.prefsReady || displayedFor === user.id) return;
+  const seen = user.user_metadata?.[releaseKey];
+  if (seen === appVersion) return;
+  displayedFor = user.id;
+
+  const changes = [releases[0]];
+  dlg.innerHTML = `<div id="release-news"><div class="news-head"><h2>Co nowego w kalendarzu?</h2><button type="button" id="news-close" aria-label="Zamknij nowości i przypomnij później" title="Później">×</button></div>
+    <div class="news-content" tabindex="0">${releaseList(changes)}${releaseHistory()}</div>
+    <p class="err" role="alert"></p><div class="row"><button id="news-later">Później</button>
+    <button class="primary" id="news-ok">Super, dzięki!</button></div></div>`;
+  dlg.showModal();
+  const ok = $("#news-ok"), later = $("#news-later"), error = $("#release-news .err");
+  const dismiss = $("#news-close");
+  dismiss.onclick = later.onclick = () => dlg.close();
+  ok.onclick = async () => {
+    ok.disabled = dismiss.disabled = later.disabled = true;
+    try {
+      const result = await sb.auth.updateUser({data:{[releaseKey]:appVersion}});
+      if (result.error) throw result.error;
+      if (ok.isConnected && S.session?.user.id === user.id) dlg.close();
+    } catch {
+      error.textContent = "Nie udało się zapisać na koncie. Spróbuj ponownie lub wybierz Później.";
+      ok.disabled = dismiss.disabled = later.disabled = false;
+    }
+  };
 }
 function openPreferences() {
   const dlg = $("#dlg"),
     p = S.prefs;
   dlg.innerHTML = `<form id="prefs-form"><h2>Moje ustawienia</h2>${socialFields(p)}<p class="sf">Preferencje zapisujemy na Twoim koncie.</p><fieldset><legend>Interesujące mnie dyscypliny</legend>${DISCIPLINES.map((k) => `<label class="pref-option"><input type="checkbox" name="discipline" value="${k}" ${p.disciplines.includes(k) ? "checked" : ""}> ${esc(TYPES[k])}</label>`).join("")}</fieldset><fieldset><legend>Wyświetlanie konkurencji</legend><p class="sf">Jeśli wydarzenie obejmuje kilka dyscyplin:</p><label class="pref-option"><input type="radio" name="mixed_mode" value="matching" ${p.mixed_mode === "matching" ? "checked" : ""}> Pokazuj tylko wybrane przeze mnie dyscypliny</label><label class="pref-option"><input type="radio" name="mixed_mode" value="all" ${p.mixed_mode === "all" ? "checked" : ""}> Pokazuj również pozostałe konkurencje tego wydarzenia</label></fieldset><label class="pref-option"><input type="checkbox" name="hide_out" ${p.hide_out ? "checked" : ""}> Ukrywaj wydarzenia, z których rezygnuję</label><p class="sf">Wydarzenie ukryje się, gdy wszystkie pasujące konkurencje mają status Odpadam.</p><p id="pref-error" class="err"></p><div class="row"><button type="button" id="pref-cancel">Anuluj</button><button class="primary" type="submit">Zapisz</button></div></form>`;
   dlg.showModal();
+  $("#prefs-form > .row:last-child").insertAdjacentHTML("beforebegin", `<section class="app-tools"><h3>Aplikacja</h3>
+    <div class="row"><button id="refresh-calendar" type="button">Odśwież aplikację</button>
+    <button id="install-option" type="button">Zainstaluj kalendarz</button></div>
+    <p class="sf" id="install-guide" hidden role="status"></p></section>` + releaseHistory());
+  refreshInstall();
+  if(S.me?.approved){
+    $("#install-guide").parentElement.insertAdjacentHTML("afterend",'<fieldset id="push-options"><legend>Powiadomienia na tym urządzeniu</legend><p class="sf">Działają także po zamknięciu aplikacji. Ciszę nocną ustaw w systemie. Kategorie zapisujesz osobno.</p><div class="push-controls"></div><p role="status" class="sf"></p></fieldset>');
+    setupPush();
+    $("#push-options").insertAdjacentHTML("afterend",'<fieldset id="calendar-feed"><legend>Moje starty · iCal</legend>Ładowanie…</fieldset>');
+    setupFeed();
+  }
+  const initial = JSON.stringify([...new FormData($("#prefs-form"))]);
+  $("#refresh-calendar").onclick = () => {
+    if(initial !== JSON.stringify([...new FormData($("#prefs-form"))]) &&
+       !confirm("Odświeżenie usunie niezapisane zmiany ustawień. Kontynuować?")) return;
+    location.reload();
+  };
   $("#pref-cancel").onclick = () => dlg.close();
   $("#prefs-form").onsubmit = async (ev) => {
     ev.preventDefault();
@@ -157,12 +277,19 @@ const avatar = (u) =>
     ? `<img class="av" src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`
     : `<img class="av" alt="">`;
 
+const emptyFilters = () => ({text:"", min:"", max:"", types:[], order:"date"});
+let filters = emptyFilters();
 sb.auth.onAuthStateChange((_e, session) => {
   if (S.session?.user.id !== session?.user.id) {
+    if (S.session && (session || navigator.onLine)) forgetCalendar();
+    displayedFor = null;
+    filters = emptyFilters();
     $("#dlg").close();
     Object.assign(S, {
       me: null,
       notes: [],
+      newcomers: [],
+      promptedMembers: new Set(),
       suggestions: 0,
       tab: 2,
       welcomed: null,
@@ -171,6 +298,7 @@ sb.auth.onAuthStateChange((_e, session) => {
       error: "",
     });
   }
+  if (!session && navigator.onLine) forgetCalendar();
   S.session = session;
   setTimeout(load, 0);
 });
@@ -202,6 +330,7 @@ async function load() {
     );
     if (version !== loadVersion) return;
     S.me = me;
+    if (!me?.approved || me.blocked) forgetCalendar();
     if (S.prefsUid !== uid) {
       S.prefsUid = uid;
       S.prefs = defaultPrefs();
@@ -266,6 +395,8 @@ async function load() {
         else S.evCounts[x.ev] = x;
       });
       S.emails = {};
+      findNewcomers();
+      saveCalendar(S, STATUSES, SUPABASE_URL);
 
       if (S.error.startsWith("Błąd odczytu:")) S.error = "";
     }
@@ -273,9 +404,90 @@ async function load() {
     maybeWelcome();
   } catch (err) {
     if (version !== loadVersion) return;
+    if (!navigator.onLine || /failed to fetch|networkerror|load failed|network request failed|fetch failed|timeout/i.test(err.message)) {
+      offlinePreview();
+      return;
+    }
     S.error = "Błąd odczytu: " + err.message;
     render();
   }
+}
+
+
+const normalizeSearch = value => String(value || "").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replaceAll("ł","l");
+
+function filterCalendar(events) {
+  const {text,min,max,types,order} = filters;
+  const byRace = min !== "" || max !== "" || types.length;
+  const query = normalizeSearch(text);
+  const distances = new Map();
+  const result = events.filter(e => {
+    if (query && !normalizeSearch([e.name,e.location].join(" ")).includes(query)) return false;
+    if (!byRace && order !== "distance") return true;
+    const races = e.personal ? [] : visibleRaces(e);
+    const matching = races.filter(r => (!types.length || types.includes(r.type)) &&
+      (min === "" || (r.distance_km != null && +r.distance_km >= +min)) &&
+      (max === "" || (r.distance_km != null && +r.distance_km <= +max)));
+    distances.set(e, Math.min(...matching.map(r => Number(r.distance_km ?? Infinity))));
+    return !byRace || matching.length > 0;
+  });
+  if (order === "distance") result.sort((a,b) => distances.get(a)-distances.get(b));
+  if (order === "name") result.sort((a,b) => a.name.localeCompare(b.name,"pl",{numeric:true}));
+  return result;
+}
+
+function filterControls() {
+  const active = filters.text || filters.min || filters.max || filters.types.length || filters.order !== "date";
+  return `<span class="filter-tools"><button id="filters" aria-haspopup="dialog" class="${active ? "primary" : ""}">Filtry${active ? " •" : ""}</button>${active ? ' <button id="clear-filters">Wyczyść</button>' : ""}</span>`;
+}
+
+function setFilters(next) {
+  filters = next;
+  render();
+  $("#filters").focus({preventScroll:true});
+}
+
+function openFilters() {
+  const dlg = $("#dlg");
+  dlg.innerHTML = `<form id="filter-form">
+    <h2>Filtry i sortowanie</h2>
+    <label>Nazwa lub miejscowość<input name="query" type="search" placeholder="np. Poznań" autofocus></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <label>Od (km)<input name="low" type="number" step="any" min="0" inputmode="decimal"></label>
+      <label>Do (km)<input name="high" type="number" step="any" min="0" inputmode="decimal"></label>
+    </div>
+    <fieldset style="border:1px solid var(--line);border-radius:8px;margin:14px 0;padding:10px">
+      <legend>Dyscypliny</legend>
+      <small class="sf">Bez zaznaczenia uwzględniamy wszystkie widoczne dyscypliny.</small>
+      ${DISCIPLINES.map(k => `<label class="pref-option"><input name="sport" type="checkbox" value="${k}" ${filters.types.includes(k) ? "checked" : ""}>${esc(TYPES[k])}</label>`).join("")}
+    </fieldset>
+    <label>Sortuj według<select name="ordering">
+      <option value="date">Daty – od najbliższych</option>
+      <option value="name">Nazwy – A–Z</option>
+      <option value="distance">Dystansu – od najkrótszego</option>
+    </select></label>
+    <p role="alert" class="err"></p>
+    <div class="row" style="flex-wrap:wrap"><button type="button" id="reset-filter">Wyczyść</button><button type="button" id="cancel-filter">Anuluj</button><button class="primary" type="submit">Zastosuj</button></div>
+  </form>`;
+  const form = $("#filter-form"), fields = form.elements;
+  fields.query.value = filters.text;
+  fields.low.value = filters.min;
+  fields.high.value = filters.max;
+  fields.ordering.value = filters.order;
+  $("#cancel-filter").onclick = () => dlg.close();
+  $("#reset-filter").onclick = () => {dlg.close(); setFilters(emptyFilters());};
+  form.onsubmit = ev => {
+    ev.preventDefault();
+    const min = fields.low.value, max = fields.high.value;
+    if (min && max && +min > +max) {
+      form.querySelector(".err").textContent = "Górna granica dystansu musi być co najmniej równa dolnej.";
+      fields.high.focus();
+      return;
+    }
+    dlg.close();
+    setFilters({text:fields.query.value.trim(),min,max,types:new FormData(form).getAll("sport"),order:fields.ordering.value});
+  };
+  dlg.showModal();
 }
 
 function render() {
@@ -287,7 +499,7 @@ function render() {
     return;
   }
   if (!S.me) {
-    app.innerHTML = `<div class="center"><h1>Chwileczkę…</h1>${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}<p>Twoje konto jest jeszcze zakładane. Odśwież stronę za moment.</p><button id="logout">Wyloguj</button></div>`;
+    app.innerHTML = `<div class="center"><h1>Chwileczkę…</h1>${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}${S.error ? '<button onclick="location.reload()">Spróbuj ponownie</button>' : "<p>Twoje konto jest jeszcze zakładane. Odśwież stronę za moment.</p>"}<button id="logout">Wyloguj</button></div>`;
     return;
   }
   if (S.me.blocked) {
@@ -304,19 +516,21 @@ function render() {
   const dated = [...S.events, ...(S.personal || [])]
     .sort((a, b) => a.event_date.localeCompare(b.event_date))
     .filter((e) => S.past || (e.end_date || e.event_date) >= today);
-  const list = dated.filter((e) => inTab(e) && (e.personal || eventVisible(e)));
+  const list = filterCalendar(dated.filter((e) => inTab(e) && (e.personal || eventVisible(e))));
   app.classList.toggle("quick-mode", S.quick);
   app.innerHTML = `
     <header><h1>Kalendarz startowy</h1>
       ${ok && S.me.is_admin ? `<button id="pend">Administracja${S.pending.length + (S.suggestions || 0) ? ` (${S.pending.length + (S.suggestions || 0)})` : ""}</button>` : ""}
-      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${S.notes.filter((n) => !n.seen).length})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
+      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${S.notes.filter((n) => !n.seen).length + (S.newcomers?.length || 0)})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
 ${ok ? navigation() : ""}${ok && S.tab === 1 ? personFilter() : ""}    ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
     <div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> <button id="personal">+ Prywatne</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
       <label><input type="checkbox" id="past" ${S.past ? "checked" : ""}> Pokaż minione</label></div>
-    <div class="pref-bar"><label ${selectedPerson() ? "hidden" : ""}><input type="checkbox" id="show-all" ${S.showAll ? "checked" : ""}> Pokaż wszystkie dyscypliny i statusy</label><span class="sf">${list.length} / ${dated.length} wydarzeń</span></div>
+    <div class="pref-bar">${filterControls()}${S.tab===0?myPlansControl():""}<label ${S.tab===0||selectedPerson() ? "hidden" : ""}><input type="checkbox" id="show-all" ${S.showAll ? "checked" : ""}> Pokaż wszystkie dyscypliny i statusy</label><span class="sf">${list.length} / ${dated.length} wydarzeń</span></div>
     ${!S.prefsReady ? '<p class="sf">Ustawienia niedostępne – wyświetlamy wszystkie wydarzenia.</p>' : ""}
     ${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}
     ${list.length ? list.map((e) => (e.personal ? personalCard(e) : card(e))).join("") : `<div class="panel center">Brak wydarzeń pasujących do filtrów.</div>`}`;
+  $("#filters").onclick = openFilters;
+  if ($("#clear-filters")) $("#clear-filters").onclick = () => setFilters(emptyFilters());
 }
 
 const fmt = (d, o) => new Date(d + "T00:00").toLocaleDateString("pl-PL", o);
@@ -400,7 +614,7 @@ function openPeople(id, kind, tab = "people") {
     for (const x of rows.filter((x) => x.status === k)) {
       const r = races.find((r) => r.id === x.race_id);
       if (!people.has(x.user_id)) people.set(x.user_id, []);
-      people.get(x.user_id).push(r.name || r.distance || "Bieg");
+      people.get(x.user_id).push(esc((r.name || r.distance || "Bieg") + (x.bib_number && k==="signed" ? " · nr " + x.bib_number : ""))+listMark(x));
     }
     return (
       '<section class="people-group"><h3 style="color:var(--' +
@@ -432,9 +646,9 @@ function openPeople(id, kind, tab = "people") {
                 "</span>"
               : "") +
             (own ? ' <span class="people-you">Ty</span>' : "") +
-            (race
+            (race && !names[0]?.includes(" · nr ") && !names[0]?.includes("✅")
               ? ""
-              : '<span class="sf">' + esc(names.join(" · ")) + "</span>") +
+              : '<span class="sf">' + names.join(" · ") + "</span>") +
             "</div></div>"
           );
         })
@@ -533,10 +747,40 @@ function openSuggestion() {
   };
 }
 
+function resourceLink(url,label){
+  return isUrl(url)?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`:"";
+}
+function googleRaceLink(r) {
+  const event=S.events.find(e=>e.id===r.event_id);
+  if(!event)return "";
+  const day=r.race_date||event.event_date;
+  const zone="Europe/Warsaw";
+  const minutes=Math.max(60,30*Math.ceil((Number(r.distance_km)||0)/5));
+  const compact=d=>d.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  let dates, hint;
+  if(r.start_time){
+    const target=Date.parse(day+"T"+r.start_time+"Z");
+    const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:zone,timeZoneName:"longOffset"});
+    const offsetAt=ms=>fmt.formatToParts(new Date(ms)).find(x=>x.type==="timeZoneName").value.slice(3);
+    const winter=target-3600000;
+    const start=Date.parse(day+"T"+r.start_time+offsetAt(winter));
+    dates=compact(new Date(start))+"/"+compact(new Date(start+minutes*60000));
+    hint="Szacowany czas: "+Math.floor(minutes/60)+" godz."+(minutes%60?" 30 min":"");
+  }else{
+    dates=day.replaceAll("-","")+"/"+compact(new Date(Date.parse(day+"T00:00:00Z")+86400000)).slice(0,8);
+    hint="Bez godziny startu · cały dzień";
+  }
+  const query=new URLSearchParams({action:"TEMPLATE",text:[event.name,r.name||r.distance].filter(Boolean).join(" · "),
+    dates,stz:zone,etz:zone,location:event.location||"",details:[event.date_confirmed===false?"Termin wstępny":"",r.distance,isUrl(event.url)?event.url:""].filter(Boolean).join("\n")});
+  return `<div class="google-start"><a target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/render?${esc(query.toString())}">Dodaj do Kalendarza Google ↗</a>
+    <small class="sf">${hint}. Osobna kopia bez aktualizacji. Jeśli korzystasz z „Moich startów”, możesz zobaczyć ten bieg dwa razy.</small></div>`;
+}
+
 function raceHtml(r) {
-  const mine = S.rsvps.find(
+  const declaration = S.rsvps.find(
     (x) => x.race_id === r.id && x.user_id === S.me.user_id,
-  )?.status;
+  );
+  const mine = declaration?.status;
   const when = [
     r.race_date
       ? fmt(r.race_date, { weekday: "short", day: "numeric", month: "short" })
@@ -564,11 +808,11 @@ function raceHtml(r) {
   return `<details class="race" data-id="${r.id}" ${S.quick || S.open.has(r.id) ? "open" : ""}>
     <summary><div class="race-main"><h3>${esc(r.name || r.distance || "Bieg")}${!r.name || !r.distance ? typeIcon(r.type) : ""}</h3><span class="sf">${facts}</span></div><div class="race-meta">
       <span class="badge s-${r.spots}">${SPOTS[r.spots]}</span>${countPair([r.id], r.id, "race")}
-      ${mine ? `<span class="chip" style="background:var(--${mine})">${esc(myLabel)}</span>` : ""}</div></summary>
+      ${mine ? `<span class="chip" style="background:var(--${mine})">${esc(myLabel)}${mine==="signed" && declaration.bib_number?" · nr "+esc(declaration.bib_number):""}</span>` : ""}</div></summary>
     <div class="race-body">
       ${conflicts.length ? `<p class="collision-note">⚠ Możliwa kolizja terminów: ${esc(conflicts.map(collisionLabel).join("; "))}</p>` : ""}
       ${r.notes ? `<p class="desc">${esc(r.notes)}</p>` : ""}
-      ${isUrl(r.url) ? `<p><a href="${esc(r.url)}" target="_blank" rel="noopener">Zapisy</a></p>` : ""}
+      ${[resourceLink(r.url,"Zapisy"),resourceLink(r.start_list_url,"Lista startowa"),resourceLink(r.results_url,"Wyniki")].filter(Boolean).join(" · ")}
       <div class="rsvp" role="group" aria-label="Twój status: ${esc(r.name || r.distance)}">${STATUSES.map(
         ([k, l]) =>
           `<button data-rsvp="${r.id}" data-status="${k}" aria-pressed="${mine === k}" style="${mine === k ? `background:var(--${k});border-color:var(--${k})` : ""}">${l}</button>`,
@@ -576,6 +820,22 @@ function raceHtml(r) {
       </div></details>`;
 }
 
+function listMark(x){
+  if(x?.status!=="signed" || !x.listed_at)return "";
+  const label="Potwierdzono na liście startowej · "+new Date(x.listed_at).toLocaleDateString("pl-PL");
+  return ' <span role="img" aria-label="'+label+'" title="'+label+'">✅</span>';
+}
+function signedStarts(e){
+  const starts=S.races.filter(r=>r.event_id===e.id).map(r=>[r,S.rsvps.find(x=>x.race_id===r.id&&x.user_id===S.me.user_id&&x.status==="signed")]).filter(([,x])=>x);
+  if(!starts.length)return "";
+  return '<section class="event-starts"><h3>'+ (starts.length===1?"Twój start":"Twoje starty")+'</h3>'+starts.map(([r,x])=>`<div class="start-entry">
+     <strong>${esc([r.name,r.distance,r.race_date&&fmt(r.race_date,{day:"numeric",month:"short"}),r.start_time?.slice(0,5)].filter(Boolean).join(" · "))}</strong>
+     ${x.listed_at?listMark(x)+" Na liście startowej":""}
+     <div class="bib-edit"><label>Nr startowy <input type="text" maxlength="32" autocomplete="off" placeholder="np. 007A" value="${esc(x.bib_number||"")}"></label>
+     <button type="button" data-bib="${r.id}">Zapisz numer</button>
+     <small class="sf" role="status">Widoczny razem z deklaracją. Puste pole usuwa numer.</small></div>
+     ${googleRaceLink(r)}</div>`).join("")+"</section>";
+}
 function card(e) {
   const races = visibleRaces(e).sort(
     (a, b) =>
@@ -619,8 +879,8 @@ function card(e) {
     ),
   );
   const chip =
-    !selectedPerson() && best && !["unlikely", "out"].includes(best)
-      ? `<span class="chip" style="background:var(--${best})">${esc(STATUSES.find(([k]) => k === best)[1])}</span>`
+    !selectedPerson() && best
+      ? `<span class="chip" style="background:var(--${best})">${esc(STATUSES.find(([k]) => k === best)[1])}</span>${listMark(S.rsvps.find(x=>ids.includes(x.race_id)&&x.user_id===S.me.user_id&&x.listed_at))}`
       : "";
   return `<details class="event" data-id="${e.id}" ${S.quick || S.openEv.has(e.id) ? "open" : ""}>
     <summary>
@@ -632,8 +892,9 @@ function card(e) {
       )}</div><h2>${esc(e.name)}</h2><div class="sf event-location">${e.location ? `<span>${esc(e.location)}</span>` : ""}${e.date_confirmed === false ? '<span class="date-estimate">Termin szacunkowy</span>' : ""}${chip}${overlaps.length ? `<span class="personal-warning" title="${esc(overlaps.map(collisionLabel).join("; "))}" aria-label="Możliwa kolizja deklaracji">⚠</span>` : ""}</div>${comparison(e)}</div>
     </summary>
     <div class="body">
-      <div class="event-tools">${e.description ? `<details class="more"><summary>Opis</summary><p class="desc">${esc(e.description)}</p></details>` : ""}${isUrl(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">Strona wydarzenia <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a>` : ""}</div>
+      <div class="event-tools">${resourceLink(e.rules_url,"Regulamin")}${e.description ? `<details class="more"><summary>Opis</summary><p class="desc">${esc(e.description)}</p></details>` : ""}${isUrl(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">Strona wydarzenia <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a>` : ""}</div>
       ${overlaps.length ? `<p class="collision-note">Możliwa kolizja Twoich deklaracji: ${esc(overlaps.map(collisionLabel).join("; "))}</p>` : ""}
+      ${signedStarts(e)}
       ${races.map(raceHtml).join("")}${S.races.filter((r) => r.event_id === e.id).length > races.length ? `<p class="sf">Ukryte konkurencje: ${S.races.filter((r) => r.event_id === e.id).length - races.length}</p>` : ""}
       ${canEdit ? `<div class="owner"><button data-edit="${e.id}">Edytuj</button><button data-del="${e.id}">Do kosza</button></div>` : ""}
     </div></details>`;
@@ -785,7 +1046,7 @@ function raceRow(r = {}) {
     <label>Wpisowe: progi cenowe (od najwcześniejszego, pole daty = obowiązuje do)</label>
     <div class="tiers">${(r.fees?.length ? r.fees : [{}]).map(tierRow).join("")}</div>
     <button type="button" data-addtier="1">Dodaj próg</button>
-    ${i("url", "Link do zapisów", "url", "https://")}
+    ${i("url", "Link do zapisów", "url", "https://")}${i("start_list_url","Lista startowa","url","https://")}${i("results_url","Wyniki","url","https://")}
     <label>Uwagi</label><textarea data-k="notes" rows="2">${esc(r.notes)}</textarea>
     <button type="button" data-rm="1" style="margin-top:8px">Usuń ten dystans</button></fieldset>`;
 }
@@ -800,6 +1061,12 @@ function normalize(raw) {
   if (!Array.isArray(evs)) throw new Error('Brak tablicy "events".');
   return evs.map((e, i) => {
     const errors = [];
+    function link(value){
+      if(!value)return null;
+      if(typeof value==="string" && isUrl(value) && value.length<=2048 && !/\s/.test(value))return value;
+      errors.push("niepoprawny adres linku");
+      return null;
+    }
     if (!e.name) errors.push("brak nazwy");
     if (
       Object.hasOwn(e, "date_confirmed") &&
@@ -824,6 +1091,8 @@ function normalize(raw) {
             : null,
         start_time: HM.test(r.start_time || "") ? r.start_time : null,
         spots: SPOTS[r.spots] ? r.spots : "unknown",
+        start_list_url: link(r.start_list_url),
+        results_url: link(r.results_url),
         url: isUrl(r.url) ? r.url : null,
         notes: r.notes || null,
         fees: (Array.isArray(r.fees) ? r.fees : [])
@@ -844,6 +1113,7 @@ function normalize(raw) {
         date_confirmed: e.date_confirmed !== false,
         end_date: ISO.test(e.end_date || "") ? e.end_date : null,
         location: e.location || null,
+        rules_url: link(e.rules_url),
         url: isUrl(e.url) ? e.url : null,
         description: e.description || null,
       },
@@ -1014,6 +1284,7 @@ function openImport() {
     end_date: "Data końca",
     location: "Miejscowość",
     url: "Link",
+    rules_url:"Regulamin",start_list_url:"Lista startowa",results_url:"Wyniki",
     description: "Opis",
     distance: "Dystans",
     distance_km: "Dystans (km)",
@@ -1352,7 +1623,7 @@ function openForm(e = {}) {
     `<label>${label}</label><input name="${n}" type="${type}" placeholder="${ph}" ${req} value="${esc(e[n])}">`;
   dlg.innerHTML = `<form method="dialog" id="f"><h2>${e.id ? "Edytuj wydarzenie" : "Dodaj wydarzenie"}</h2>
     ${f("name", "Nazwa", "text", "", "required")}${f("event_date", "Pierwszy dzień", "date", "", "required")}${f("end_date", "Ostatni dzień (jeśli kilka dni)", "date")}<label class="date-confirm-field"><input type="checkbox" name="date_confirmed" ${e.date_confirmed !== false ? "checked" : ""}> Termin potwierdzony</label>
-    ${f("location", "Miejscowość", "text", "np. Lądek-Zdrój")}${f("url", "Strona wydarzenia", "url", "https://")}
+    ${f("location", "Miejscowość", "text", "np. Lądek-Zdrój")}${f("url", "Strona wydarzenia", "url", "https://")}${f("rules_url","Regulamin","url","https://")}
     <label>Opis</label><textarea name="description" rows="3">${esc(e.description)}</textarea>
     <h2 style="font-size:1.4rem;margin:18px 0 0">Dystanse</h2>
     <div id="races">${races.map(raceRow).join("")}</div>
@@ -1367,6 +1638,8 @@ function openForm(e = {}) {
   $("#cancel").onclick = () => dlg.close();
   $("#f").onsubmit = async (ev) => {
     ev.preventDefault();
+    const invalid=[...ev.target.querySelectorAll('input[type="url"]')].find(el=>el.value&&(!isUrl(el.value)||el.value.length>2048||/\s/.test(el.value)));
+    if(invalid){$("#ferr").textContent="Podaj adres http:// lub https:// bez spacji (do 2048 znaków).";invalid.focus();return;}
     const fd = Object.fromEntries(new FormData(ev.target));
     fd.date_confirmed = ev.target.elements.date_confirmed.checked;
     Object.keys(fd).forEach((k) => {
@@ -1457,6 +1730,20 @@ document.addEventListener("click", async (ev) => {
       );
       return;
     }
+    if(t.dataset.bib){
+      const box=t.closest(".bib-edit"), input=box.querySelector("input"),note=box.querySelector("small");
+      const number=input.value.trim()||null;
+      t.disabled=true;
+      try{
+        const result=await sb.from("rsvps").update({bib_number:number}).eq("user_id",S.me.user_id).eq("race_id",t.dataset.bib).eq("status","signed").select("race_id").single();
+        checkResult(result);
+        await load();
+        const msg=document.querySelector('[data-bib="'+t.dataset.bib+'"]')?.closest(".bib-edit")?.querySelector("small");
+        if(msg)msg.textContent=number?"Zapisano numer. Widoczny razem z deklaracją.":"Usunięto numer.";
+      }catch{note.textContent="Nie udało się zapisać numeru. Odśwież kalendarz i sprawdź status."}
+      finally{t.disabled=false}
+      return;
+    }
     await socialClick(t);
     if (t.id === "login") {
       const { error } = await sb.auth.signInWithOAuth({
@@ -1472,6 +1759,8 @@ document.addEventListener("click", async (ev) => {
       }
     } else if (t.id === "logout") {
       t.disabled = true;
+      await stopPush().catch(()=>{});
+      forgetCalendar();
       checkResult(await sb.auth.signOut());
       S.me = null;
     } else if (t.id === "prefs") openPreferences();
@@ -1522,6 +1811,7 @@ document.addEventListener("click", async (ev) => {
       const cur = S.rsvps.find(
         (r) => r.race_id === t.dataset.rsvp && r.user_id === S.me.user_id,
       );
+      if(cur?.bib_number && !confirm("Zmiana deklaracji usunie Twój numer startowy. Kontynuować?"))return;
       const race = S.races.find((r) => r.id === t.dataset.rsvp);
       if (
         race &&
@@ -1580,6 +1870,9 @@ document.addEventListener("change", (ev) => {
     render();
   } else if (ev.target.id === "quick") {
     S.quick = ev.target.checked;
+    render();
+  } else if (ev.target.id === "my-plans") {
+    localStorage.setItem("my-plans:"+S.me.user_id,ev.target.value);
     render();
   } else if (ev.target.id === "show-all") {
     S.showAll = ev.target.checked;
@@ -1838,7 +2131,14 @@ function maybeWelcome() {
       };
       return;
     }
-    if (S.notes.some((n) => !n.seen)) inbox(true);
+    if (S.notes.some((n) => !n.seen) || S.newcomers?.some(u => !S.promptedMembers.has(u.user_id))) {
+      S.newcomers?.forEach(u => S.promptedMembers.add(u.user_id));
+      inbox(true);
+      const uid = S.me.user_id;
+      $("#dlg").addEventListener("close", () => {
+        if (S.me?.user_id === uid) showNews();
+      }, {once:true});
+    } else showNews();
     return;
   }
   if (!S.me || $("#dlg").open) return;
@@ -1933,3 +2233,7 @@ document.addEventListener(
   },
   true,
 );
+
+navigator.serviceWorker?.addEventListener("message",e=>{
+  if(e.data==="push-open" && S.session && !$("#dlg").open)load();
+});

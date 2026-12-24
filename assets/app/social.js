@@ -1,7 +1,7 @@
 const tabs = [
   [
     "Mój kalendarz",
-    "Moje deklaracje i prywatne wydarzenia",
+    "Moje starty i prywatne wydarzenia",
     "M4 5h16v16H4z M8 3v5m8-5v5M4 10h16m-12 5 3 3 5-5",
   ],
   [
@@ -51,10 +51,18 @@ function friendCounts(ids) {
   for (const uid of signed) keen.delete(uid);
   return { signed: signed.size, keen: keen.size };
 }
+function myPlansMode(){
+  return localStorage.getItem("my-plans:"+S.me.user_id)||"plans";
+}
+function myPlansControl(){
+  return '<label class="my-plans">Pokaż <select id="my-plans">'+[["plans","Zapisany/a i Chętnie"],["signed","Tylko Zapisany/a"],["maybe","Także Nie wiem"],["all","Wszystkie deklaracje"]].map(([value,label])=>'<option value="'+value+'" '+(myPlansMode()===value?'selected':'')+'>'+label+'</option>').join("")+'</select></label>';
+}
 function inTab(e) {
   if (S.tab === 2) return true;
   if (e.personal) return S.tab === 0;
   if (selectedPerson()) return comparePlans(e).visible;
+  const mode=S.tab===0?myPlansMode():"plans";
+  const allowed=mode==="signed"?["signed"]:mode==="maybe"?["signed","keen","unknown"]:["signed","keen"];
   return S.races.some(
     (r) =>
       r.event_id === e.id &&
@@ -62,13 +70,13 @@ function inTab(e) {
         (x) =>
           x.race_id === r.id &&
           (S.tab === 0
-            ? x.user_id === S.me.user_id
+            ? x.user_id === S.me.user_id && (mode==="all"||allowed.includes(x.status))
             : isFriend(x.user_id) && ["signed", "keen"].includes(x.status)),
       ),
   );
 }
 async function extras(me) {
-  const [friends, notes, personal, suggestions] = await Promise.all([
+  const [friends, notes, personal, suggestions, alerts] = await Promise.all([
     sb.rpc("followers"),
     sb
       .from("notifications")
@@ -81,11 +89,12 @@ async function extras(me) {
           .select("id", { count: "exact", head: true })
           .eq("status", "pending")
       : { count: 0 },
+    me.approved ? sb.from("race_alerts").select("*").order("created_at",{ascending:false}) : {data:[]},
   ]);
   [friends, notes, personal, suggestions].forEach(checkResult);
   return {
     followers: friends.data,
-    notes: notes.data,
+    notes: [...notes.data,...(alerts.data||[]).map(n=>({...n,raceAlert:true}))].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)),
     personal: personal.data.map((e) => ({ ...e, personal: true })),
     suggestions: suggestions.count,
   };
@@ -115,7 +124,7 @@ function socialFields(p) {
       <li><strong>Zmień lub usuń deklarację</strong>
         Po zapisaniu się na zawody zmień „Chętnie” na „Zapisany/a”. Aby usunąć deklarację, wybierz ponownie aktywny status.</li>
       <li><strong>Porównaj plany ze znajomymi</strong>
-        „Mój kalendarz” zawiera Twoje deklaracje i prywatne wydarzenia. W zakładce „Znajomi” zobaczysz zawody, przy których znajomi udostępnili Ci status „Chętnie” lub „Zapisany/a”.</li>
+        „Mój kalendarz” domyślnie pokazuje „Zapisany/a”, „Chętnie” i prywatne wydarzenia. Pozostałe statusy znajdziesz w polu „Pokaż”. W zakładce „Znajomi” zobaczysz zawody, przy których znajomi udostępnili Ci status „Chętnie” lub „Zapisany/a”.</li>
     </ol>
   </details>
  ${
@@ -180,25 +189,91 @@ function personalForm(e = {}) {
     await load();
   };
 }
+function newcomerKey() {
+  return "starty:members:" + releaseChannel + ":" + S.me.user_id;
+}
+function findNewcomers() {
+  S.newcomers = [];
+  if (!S.me?.approved || !S.prefsReady) return;
+  const members = Object.values(S.users).filter(u =>
+    u.approved && !u.blocked && !u.technical && u.account_type !== "technical" &&
+    !u.founder && u.user_id !== S.me.user_id);
+  try {
+    const key = newcomerKey();
+    const saved = JSON.parse(localStorage.getItem(key));
+    const known = new Set(Array.isArray(saved) ? saved : members.map(u => u.user_id));
+    for (const u of members) {
+      if (follows(u)) known.add(u.user_id);
+      else if (!known.has(u.user_id)) S.newcomers.push(u);
+    }
+    localStorage.setItem(key, JSON.stringify([...known]));
+  } catch { S.newcomers = []; }
+}
+function newcomerCards() {
+  if (!S.newcomers?.length) return "";
+  return `<section class="newcomers"><h3>Nowe osoby w kalendarzu</h3>
+    <p class="sf">Po dodaniu zobaczysz deklaracje, które ta osoba Ci udostępnia. Jeśli udostępniasz swoje starty znajomym, ona też je zobaczy.</p>
+    ${S.newcomers.map(u => `<article class="panel">
+      <div class="row">${avatar(u)}<strong>${esc(u.name || "Użytkownik")}</strong></div>
+      <div class="row"><button class="primary" data-new-member="${esc(u.user_id)}">Dodaj do znajomych</button>
+      <button data-skip-member="${esc(u.user_id)}">Pomiń</button></div>
+      <p class="err" role="alert"></p></article>`).join("")}</section>`;
+}
+async function resolveNewcomer(button) {
+  const id = button.dataset.newMember || button.dataset.skipMember;
+  if (!S.newcomers?.some(u => u.user_id === id)) return;
+  const uid = S.me.user_id, key = newcomerKey(), d = $("#dlg");
+  const buttons = d.querySelectorAll("button");
+  const card = button.closest("article");
+  buttons.forEach(b => b.disabled = true);
+  try {
+    if (button.dataset.newMember) {
+      const current = checkResult(await sb.from("user_preferences").select("friends")
+        .eq("user_id", uid).maybeSingle()).data;
+      if (S.me?.user_id !== uid) return;
+      const friends = [...new Set([...(current?.friends || []), id])];
+      checkResult(await sb.from("user_preferences").upsert({user_id:uid, friends}));
+      if (S.me?.user_id !== uid) return;
+      S.prefs.friends = friends;
+    }
+    const known = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+    known.add(id);
+    localStorage.setItem(key, JSON.stringify([...known]));
+    S.newcomers = S.newcomers.filter(u => u.user_id !== id);
+    card.remove();
+    render();
+    if (!S.newcomers.length) {
+      d.querySelector(".newcomers")?.remove();
+      if (!d.querySelector("article")) d.close();
+    }
+  } catch {
+    card.querySelector(".err").textContent = "Nie udało się zapisać decyzji. Spróbuj ponownie.";
+  } finally { buttons.forEach(b => b.disabled = false); }
+}
+
 function inbox(onlyNew = false) {
   const d = $("#dlg"),
     notes = S.notes.filter((n) => !onlyNew || !n.seen);
-  d.innerHTML = `<h2>${onlyNew ? "Nowe powiadomienia" : "Historia powiadomień"}</h2>${notes.map((n) => `<article class="panel"><small>${n.seen ? "" : "Nowe · "}${new Date(n.created_at).toLocaleString("pl-PL")}</small><p>${esc(n.message)}</p>${n.event_id && S.events.some((e) => e.id === n.event_id) ? `<button data-jump="${n.event_id}">Zobacz wydarzenie</button>` : n.actor && S.users[n.actor] && !follows(S.users[n.actor]) ? `<button data-follow="${n.actor}">Dodaj również</button>` : ""}</article>`).join("") || "<p>Brak powiadomień.</p>"}<button onclick="this.closest('dialog').close()">Zamknij</button>`;
+  d.innerHTML = `<h2>${onlyNew ? "Nowe powiadomienia" : "Historia powiadomień"}</h2>${newcomerCards()}${notes.map((n) => `<article class="panel"><small>${n.seen ? "" : "Nowe · "}${new Date(n.created_at).toLocaleString("pl-PL")}</small><p>${esc(n.message)}</p>${n.event_id && S.events.some((e) => e.id === n.event_id) ? `<button data-jump="${n.event_id}">Zobacz wydarzenie</button>` : n.actor && S.users[n.actor] && !follows(S.users[n.actor]) ? `<button data-follow="${n.actor}">Dodaj również</button>` : ""}</article>`).join("") || (S.newcomers?.length ? "" : "<p>Brak powiadomień.</p>")}<button onclick="this.closest('dialog').close()">Zamknij</button>`;
   if (!d.open) d.showModal();
-  const ids = notes.filter((n) => !n.seen).map((n) => n.id);
+  for(const raceAlert of [false,true]){
+  const batch=notes.filter(n=>!!n.raceAlert===raceAlert&&!n.seen);
+  const ids=batch.map(n=>n.id);
   if (ids.length)
-    sb.from("notifications")
+    sb.from(raceAlert?"race_alerts":"notifications")
       .update({ seen: true })
       .in("id", ids)
       .then(({ error }) => {
         if (error) S.error = error.message;
-        else notes.forEach((n) => (n.seen = true));
+        else batch.forEach((n) => (n.seen = true));
         render();
       });
+  }
 }
 async function socialClick(t) {
   const b = t.dataset,
     d = $("#dlg");
+  if (b.newMember || b.skipMember) return resolveNewcomer(t);
   if (t.id === "person-picker") pickPerson();
   else if (t.id === "all-friends" || b.calendarUser !== undefined) {
     d.close();

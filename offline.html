@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1e5b45">
+<title>Kalendarz startowy · Offline</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9eef1;color:#12222b;font:16px/1.45 system-ui}
+header{background:#1e5b45;color:white;padding:22px 18px}main,header div{max-width:680px;margin:auto}
+h1{font-size:24px;margin:0}h2{font-size:19px;margin:4px 0}main{padding:16px}
+button,article{background:white;border:0;border-radius:12px;padding:14px;color:inherit}
+article{margin:12px 0;overflow-wrap:anywhere}button{font:inherit;font-weight:bold;color:#1e5b45;cursor:pointer}
+time,strong{color:#1e5b45;font-weight:700}p{margin:8px 0}label{display:block;padding:12px 0}
+</style>
+<header><div><h1>Kalendarz startowy</h1><p>Brak połączenia · tylko do odczytu</p>
+<button onclick="retryCalendar()">Spróbuj ponownie</button></div></header>
+<main><div id="stamp"></div><label hidden><input type="checkbox"> Tylko moje deklaracje</label><div id="list"></div></main>
+<script>
+function retryCalendar(){
+  if(!navigator.onLine){draw();document.querySelector("header p").textContent="Nadal brak połączenia · tylko do odczytu";return;}
+  if(window.parent===window) location.reload();
+  else parent.location.reload();
+}
+const key="starty:offline:"+new URL("./",document.baseURI).pathname;
+const check=document.querySelector("input"), list=document.querySelector("#list"), stamp=document.querySelector("#stamp");
+function draw(){
+  list.replaceChildren();
+  check.parentNode.hidden=true;
+  stamp.textContent="Połącz się z internetem i zaloguj, aby pobrać kalendarz.";
+  let copy;
+  try{
+    copy=JSON.parse(localStorage.getItem(key));
+    if(!copy || JSON.parse(localStorage.getItem(copy.sessionKey))?.user?.id!==copy.uid) return;
+  }catch{return}
+  try { check.checked=sessionStorage.getItem(key+":mine:"+copy.uid)==="1"; } catch {}
+  check.onchange=()=>{
+    try { sessionStorage.setItem(key+":mine:"+copy.uid,check.checked?"1":"0"); } catch {}
+    draw();
+  };
+  check.parentNode.hidden=false;
+  stamp.textContent="Ostatnia aktualizacja: "+new Date(copy.at).toLocaleString("pl-PL");
+  const now=new Date(),today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const add=(root,tag,value)=>{const el=document.createElement(tag);el.textContent=value;root.append(el);return el};
+  for(const e of copy.events){
+    if((e.end||e.date)<today)continue;
+    const races=e.races.filter(r=>!check.checked||r.status);
+    if(check.checked&&!races.length) continue;
+    const card=add(list,"article","");
+    add(card,"time",new Date(e.date+"T12:00").toLocaleDateString("pl-PL",{day:"numeric",month:"long",year:"numeric"}));
+    add(card,"h2",e.name);
+    if(e.place)add(card,"div",e.place);
+    for(const r of races){
+      const row=add(card,"p",[r.date!==e.date?r.date:null,r.time,r.name].filter(Boolean).join(" · "));
+      if(r.status)add(row,"strong"," · "+r.status);
+    }
+  }
+  if(!list.children.length)list.textContent="Brak nadchodzących wydarzeń w tym widoku.";
+}
+
+addEventListener("storage",draw);
+addEventListener("pageshow",draw);
+addEventListener("pagehide",()=>list.replaceChildren());
+if(window.parent===window) addEventListener("online",()=>retryCalendar());
+draw();
+</script></html>

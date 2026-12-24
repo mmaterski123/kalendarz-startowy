@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "Kalendarz startowy",
+  "short_name": "Starty",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9eef1",
+  "theme_color": "#1e5b45",
+  "icons": [
+    {
+      "src": "christmas-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "christmas-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "christmas-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
