@@ -17,6 +17,7 @@ time,strong{color:#1e5b45;font-weight:700}p{margin:8px 0}label{display:block;pad
 <main><div id="stamp"></div><label hidden><input type="checkbox"> Tylko moje deklaracje</label><div id="list"></div></main>
 <script>
 function retryCalendar(){
+  if(!navigator.onLine){draw();document.querySelector("header p").textContent="Nadal brak połączenia · tylko do odczytu";return;}
   if(window.parent===window) location.reload();
   else parent.location.reload();
 }
@@ -31,6 +32,11 @@ function draw(){
     copy=JSON.parse(localStorage.getItem(key));
     if(!copy || JSON.parse(localStorage.getItem(copy.sessionKey))?.user?.id!==copy.uid) return;
   }catch{return}
+  try { check.checked=sessionStorage.getItem(key+":mine:"+copy.uid)==="1"; } catch {}
+  check.onchange=()=>{
+    try { sessionStorage.setItem(key+":mine:"+copy.uid,check.checked?"1":"0"); } catch {}
+    draw();
+  };
   check.parentNode.hidden=false;
   stamp.textContent="Ostatnia aktualizacja: "+new Date(copy.at).toLocaleString("pl-PL");
   const now=new Date(),today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -50,7 +56,7 @@ function draw(){
   }
   if(!list.children.length)list.textContent="Brak nadchodzących wydarzeń w tym widoku.";
 }
-check.onchange=draw;
+
 addEventListener("storage",draw);
 addEventListener("pageshow",draw);
 addEventListener("pagehide",()=>list.replaceChildren());
