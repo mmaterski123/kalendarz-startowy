@@ -93,6 +93,15 @@ function visibleRaces(e) {
 // BEGIN RELEASE DATA
 const releases = [
   {
+    "title": "24 grudnia 2026 · 2.1.0-beta.10",
+    "version": "2.1.0-beta.10",
+    "published": false,
+    "changes": [
+      "✅ przy deklaracji oznacza potwierdzoną obecność na liście startowej. Numer startowy może pojawić się później.",
+      "Karty wydarzeń pokazują też deklaracje „Raczej nie” i „Odpadam”."
+    ]
+  },
+  {
     "title": "24 grudnia 2026 · 2.1.0-beta.9",
     "version": "2.1.0-beta.9",
     "published": false,
@@ -660,7 +669,7 @@ function openPeople(id, kind, tab = "people") {
     for (const x of rows.filter((x) => x.status === k)) {
       const r = races.find((r) => r.id === x.race_id);
       if (!people.has(x.user_id)) people.set(x.user_id, []);
-      people.get(x.user_id).push((r.name || r.distance || "Bieg") + (x.bib_number && k==="signed" ? " · nr " + x.bib_number : ""));
+      people.get(x.user_id).push(esc((r.name || r.distance || "Bieg") + (x.bib_number && k==="signed" ? " · nr " + x.bib_number : ""))+listMark(x));
     }
     return (
       '<section class="people-group"><h3 style="color:var(--' +
@@ -692,9 +701,9 @@ function openPeople(id, kind, tab = "people") {
                 "</span>"
               : "") +
             (own ? ' <span class="people-you">Ty</span>' : "") +
-            (race && !names[0]?.includes(" · nr ")
+            (race && !names[0]?.includes(" · nr ") && !names[0]?.includes("✅")
               ? ""
-              : '<span class="sf">' + esc(names.join(" · ")) + "</span>") +
+              : '<span class="sf">' + names.join(" · ") + "</span>") +
             "</div></div>"
           );
         })
@@ -866,11 +875,17 @@ function raceHtml(r) {
       </div></details>`;
 }
 
+function listMark(x){
+  if(x?.status!=="signed" || !x.listed_at)return "";
+  const label="Potwierdzono na liście startowej · "+new Date(x.listed_at).toLocaleDateString("pl-PL");
+  return ' <span role="img" aria-label="'+label+'" title="'+label+'">✅</span>';
+}
 function signedStarts(e){
   const starts=S.races.filter(r=>r.event_id===e.id).map(r=>[r,S.rsvps.find(x=>x.race_id===r.id&&x.user_id===S.me.user_id&&x.status==="signed")]).filter(([,x])=>x);
   if(!starts.length)return "";
   return '<section class="event-starts"><h3>'+ (starts.length===1?"Twój start":"Twoje starty")+'</h3>'+starts.map(([r,x])=>`<div class="start-entry">
      <strong>${esc([r.name,r.distance,r.race_date&&fmt(r.race_date,{day:"numeric",month:"short"}),r.start_time?.slice(0,5)].filter(Boolean).join(" · "))}</strong>
+     ${x.listed_at?listMark(x)+" Na liście startowej":""}
      <div class="bib-edit"><label>Nr startowy <input type="text" maxlength="32" autocomplete="off" placeholder="np. 007A" value="${esc(x.bib_number||"")}"></label>
      <button type="button" data-bib="${r.id}">Zapisz numer</button>
      <small class="sf" role="status">Widoczny razem z deklaracją. Puste pole usuwa numer.</small></div>
@@ -919,8 +934,8 @@ function card(e) {
     ),
   );
   const chip =
-    !selectedPerson() && best && !["unlikely", "out"].includes(best)
-      ? `<span class="chip" style="background:var(--${best})">${esc(STATUSES.find(([k]) => k === best)[1])}</span>`
+    !selectedPerson() && best
+      ? `<span class="chip" style="background:var(--${best})">${esc(STATUSES.find(([k]) => k === best)[1])}</span>${listMark(S.rsvps.find(x=>ids.includes(x.race_id)&&x.user_id===S.me.user_id&&x.listed_at))}`
       : "";
   return `<details class="event" data-id="${e.id}" ${S.quick || S.openEv.has(e.id) ? "open" : ""}>
     <summary>
