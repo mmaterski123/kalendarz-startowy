@@ -1035,3 +1035,10 @@ details.event[open] > summary .date::after {
   color: #1e5b45;
   margin-left: 4px;
 }
+.release-history { margin: 1rem 0; padding: .8rem 0; border-top: 1px solid #8795a855; }
+.release-history summary { cursor: pointer; font-weight: 600; }
+.release h3 { font-size: 1rem; margin-bottom: .45rem; }
+.release ul { padding-left: 1.2rem; margin-top: 0; }
+.release li { line-height: 1.4; margin-bottom: .45rem; }
+.release li::marker { color: #16826c; }
+#release-news .row { justify-content: flex-end; flex-wrap: wrap; }

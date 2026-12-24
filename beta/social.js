@@ -180,10 +180,72 @@ function personalForm(e = {}) {
     await load();
   };
 }
+function newcomerKey() {
+  return "starty:members:" + releaseChannel + ":" + S.me.user_id;
+}
+function findNewcomers() {
+  S.newcomers = [];
+  if (!S.me?.approved || !S.prefsReady) return;
+  const members = Object.values(S.users).filter(u =>
+    u.approved && !u.blocked && !u.technical && u.account_type !== "technical" &&
+    !u.founder && u.user_id !== S.me.user_id);
+  try {
+    const key = newcomerKey();
+    const saved = JSON.parse(localStorage.getItem(key));
+    const known = new Set(Array.isArray(saved) ? saved : members.map(u => u.user_id));
+    for (const u of members) {
+      if (follows(u)) known.add(u.user_id);
+      else if (!known.has(u.user_id)) S.newcomers.push(u);
+    }
+    localStorage.setItem(key, JSON.stringify([...known]));
+  } catch { S.newcomers = []; }
+}
+function newcomerCards() {
+  if (!S.newcomers?.length) return "";
+  return `<section class="newcomers"><h3>Nowe osoby w kalendarzu</h3>
+    <p class="sf">Po dodaniu zobaczysz deklaracje, które ta osoba Ci udostępnia. Jeśli udostępniasz swoje starty znajomym, ona też je zobaczy.</p>
+    ${S.newcomers.map(u => `<article class="panel">
+      <div class="row">${avatar(u)}<strong>${esc(u.name || "Użytkownik")}</strong></div>
+      <div class="row"><button class="primary" data-new-member="${esc(u.user_id)}">Dodaj do znajomych</button>
+      <button data-skip-member="${esc(u.user_id)}">Pomiń</button></div>
+      <p class="err" role="alert"></p></article>`).join("")}</section>`;
+}
+async function resolveNewcomer(button) {
+  const id = button.dataset.newMember || button.dataset.skipMember;
+  if (!S.newcomers?.some(u => u.user_id === id)) return;
+  const uid = S.me.user_id, key = newcomerKey(), d = $("#dlg");
+  const buttons = d.querySelectorAll("button");
+  const card = button.closest("article");
+  buttons.forEach(b => b.disabled = true);
+  try {
+    if (button.dataset.newMember) {
+      const current = checkResult(await sb.from("user_preferences").select("friends")
+        .eq("user_id", uid).maybeSingle()).data;
+      if (S.me?.user_id !== uid) return;
+      const friends = [...new Set([...(current?.friends || []), id])];
+      checkResult(await sb.from("user_preferences").upsert({user_id:uid, friends}));
+      if (S.me?.user_id !== uid) return;
+      S.prefs.friends = friends;
+    }
+    const known = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+    known.add(id);
+    localStorage.setItem(key, JSON.stringify([...known]));
+    S.newcomers = S.newcomers.filter(u => u.user_id !== id);
+    card.remove();
+    render();
+    if (!S.newcomers.length) {
+      d.querySelector(".newcomers")?.remove();
+      if (!d.querySelector("article")) d.close();
+    }
+  } catch {
+    card.querySelector(".err").textContent = "Nie udało się zapisać decyzji. Spróbuj ponownie.";
+  } finally { buttons.forEach(b => b.disabled = false); }
+}
+
 function inbox(onlyNew = false) {
   const d = $("#dlg"),
     notes = S.notes.filter((n) => !onlyNew || !n.seen);
-  d.innerHTML = `<h2>${onlyNew ? "Nowe powiadomienia" : "Historia powiadomień"}</h2>${notes.map((n) => `<article class="panel"><small>${n.seen ? "" : "Nowe · "}${new Date(n.created_at).toLocaleString("pl-PL")}</small><p>${esc(n.message)}</p>${n.event_id && S.events.some((e) => e.id === n.event_id) ? `<button data-jump="${n.event_id}">Zobacz wydarzenie</button>` : n.actor && S.users[n.actor] && !follows(S.users[n.actor]) ? `<button data-follow="${n.actor}">Dodaj również</button>` : ""}</article>`).join("") || "<p>Brak powiadomień.</p>"}<button onclick="this.closest('dialog').close()">Zamknij</button>`;
+  d.innerHTML = `<h2>${onlyNew ? "Nowe powiadomienia" : "Historia powiadomień"}</h2>${newcomerCards()}${notes.map((n) => `<article class="panel"><small>${n.seen ? "" : "Nowe · "}${new Date(n.created_at).toLocaleString("pl-PL")}</small><p>${esc(n.message)}</p>${n.event_id && S.events.some((e) => e.id === n.event_id) ? `<button data-jump="${n.event_id}">Zobacz wydarzenie</button>` : n.actor && S.users[n.actor] && !follows(S.users[n.actor]) ? `<button data-follow="${n.actor}">Dodaj również</button>` : ""}</article>`).join("") || (S.newcomers?.length ? "" : "<p>Brak powiadomień.</p>")}<button onclick="this.closest('dialog').close()">Zamknij</button>`;
   if (!d.open) d.showModal();
   const ids = notes.filter((n) => !n.seen).map((n) => n.id);
   if (ids.length)
@@ -199,6 +261,7 @@ function inbox(onlyNew = false) {
 async function socialClick(t) {
   const b = t.dataset,
     d = $("#dlg");
+  if (b.newMember || b.skipMember) return resolveNewcomer(t);
   if (t.id === "person-picker") pickPerson();
   else if (t.id === "all-friends" || b.calendarUser !== undefined) {
     d.close();

@@ -90,11 +90,107 @@ function visibleRaces(e) {
     ? all
     : all.filter(raceMatchesPrefs);
 }
+// BEGIN RELEASE DATA
+const releases = [
+  {
+    "title": "24 grudnia 2026 · 2.1.0-beta.3",
+    "version": "2.1.0-beta.3",
+    "published": false,
+    "changes": [
+      "Po pierwszej wizycie na tym urządzeniu kalendarz zapamięta obecnych uczestników. Gdy dołączą kolejne osoby, w powiadomieniach możesz dodać je do znajomych lub pominąć."
+    ]
+  },
+  {
+    "title": "24 grudnia 2026 · 2.1.0-beta.2",
+    "version": "2.1.0-beta.2",
+    "published": false,
+    "changes": [
+      "Kalendarz możesz zainstalować z poziomu ustawień lub menu przeglądarki.",
+      "Bez internetu otworzysz ostatnio pobraną listę nadchodzących zawodów i sprawdzisz swoje deklaracje. Po połączeniu znów możesz je zmieniać."
+    ]
+  },
+  {
+    "title": "24 grudnia 2026 · 2.1.0-beta.1",
+    "version": "2.1.0-beta.1",
+    "published": false,
+    "changes": [
+      "Po aktualizacji zobaczysz krótkie podsumowanie nowości. Historię zmian znajdziesz też w ustawieniach."
+    ]
+  },
+  {
+    "title": "22 grudnia 2026 · Beta",
+    "version": null,
+    "published": false,
+    "changes": [
+      "W jednym oknie możesz wyszukać zawody po nazwie lub miejscowości, wybrać dystans i dyscyplinę oraz zmienić sortowanie.",
+      "Przy łączeniu filtrów dystans i dyscyplina muszą pasować do tej samej konkurencji."
+    ]
+  },
+  {
+    "title": "16 grudnia 2026 · Aktualizacja po wydaniu 2.0",
+    "version": null,
+    "published": true,
+    "changes": [
+      "Możesz porównać swój kalendarz z kalendarzem znajomej osoby i szybko znaleźć wspólne starty.",
+      "Przy porównywaniu łatwiej rozpoznać, kto wybrał który dystans."
+    ]
+  },
+  {
+    "title": "16 grudnia 2026 · 2.0",
+    "version": null,
+    "published": true,
+    "changes": [
+      "Dodano kalendarze znajomych i wyróżnienie znajomych na liście uczestników.",
+      "Możesz wybrać, komu pokazujesz swoje deklaracje.",
+      "Dodano powiadomienia i motywy okolicznościowe."
+    ]
+  }
+];
+const appVersion = releases[0].version;
+// END RELEASE DATA
+const releaseChannel = "beta";
+const releaseKey = "calendar_seen_" + releaseChannel;
+let displayedFor = null;
+function releaseList(entries) {
+  return entries.map(item => `<section class="release"><h3>${esc(item.title)}</h3><ul>${item.changes.map(line => `<li>${esc(line)}</li>`).join("")}</ul></section>`).join("");
+}
+function releaseHistory() {
+  return `<details class="release-history"><summary>Historia zmian · ${esc(appVersion)}</summary>${releaseList(releases)}</details>`;
+}
+function showNews() {
+  const user = S.session?.user, dlg = $("#dlg");
+  if (!user || !S.me?.approved || dlg.open || !S.prefsReady || displayedFor === user.id) return;
+  const seen = user.user_metadata?.[releaseKey];
+  if (seen === appVersion) return;
+  displayedFor = user.id;
+  const previous = releases.findIndex(r => r.version === seen);
+  const changes = releases.slice(0, previous > 0 ? previous : releases.findIndex(r => r.published));
+  dlg.innerHTML = `<div id="release-news"><h2>Co nowego w kalendarzu?</h2>
+    ${releaseList(changes)}${releaseHistory()}
+    <p class="err" role="alert"></p><div class="row"><button id="news-later">Później</button>
+    <button class="primary" id="news-ok">Super, dzięki!</button></div></div>`;
+  dlg.showModal();
+  const ok = $("#news-ok"), later = $("#news-later"), error = $("#release-news .err");
+  later.onclick = () => dlg.close();
+  ok.onclick = async () => {
+    ok.disabled = later.disabled = true;
+    try {
+      const result = await sb.auth.updateUser({data:{[releaseKey]:appVersion}});
+      if (result.error) throw result.error;
+      if (ok.isConnected && S.session?.user.id === user.id) dlg.close();
+    } catch {
+      error.textContent = "Nie udało się zapisać na koncie. Spróbuj ponownie lub wybierz Później.";
+      ok.disabled = later.disabled = false;
+    }
+  };
+}
 function openPreferences() {
   const dlg = $("#dlg"),
     p = S.prefs;
   dlg.innerHTML = `<form id="prefs-form"><h2>Moje ustawienia</h2>${socialFields(p)}<p class="sf">Preferencje zapisujemy na Twoim koncie.</p><fieldset><legend>Interesujące mnie dyscypliny</legend>${DISCIPLINES.map((k) => `<label class="pref-option"><input type="checkbox" name="discipline" value="${k}" ${p.disciplines.includes(k) ? "checked" : ""}> ${esc(TYPES[k])}</label>`).join("")}</fieldset><fieldset><legend>Wyświetlanie konkurencji</legend><p class="sf">Jeśli wydarzenie obejmuje kilka dyscyplin:</p><label class="pref-option"><input type="radio" name="mixed_mode" value="matching" ${p.mixed_mode === "matching" ? "checked" : ""}> Pokazuj tylko wybrane przeze mnie dyscypliny</label><label class="pref-option"><input type="radio" name="mixed_mode" value="all" ${p.mixed_mode === "all" ? "checked" : ""}> Pokazuj również pozostałe konkurencje tego wydarzenia</label></fieldset><label class="pref-option"><input type="checkbox" name="hide_out" ${p.hide_out ? "checked" : ""}> Ukrywaj wydarzenia, z których rezygnuję</label><p class="sf">Wydarzenie ukryje się, gdy wszystkie pasujące konkurencje mają status Odpadam.</p><p id="pref-error" class="err"></p><div class="row"><button type="button" id="pref-cancel">Anuluj</button><button class="primary" type="submit">Zapisz</button></div></form>`;
   dlg.showModal();
+  $("#prefs-form > .row:last-child").insertAdjacentHTML("beforebegin", `<div id="install-option"><button type="button">Zainstaluj kalendarz</button><p class="sf">Aby dodać kalendarz do ekranu głównego, otwórz menu przeglądarki lub „Udostępnij” na iPhonie i wybierz dodanie do ekranu głównego.</p></div>` + releaseHistory());
+  refreshInstall();
   $("#pref-cancel").onclick = () => dlg.close();
   $("#prefs-form").onsubmit = async (ev) => {
     ev.preventDefault();
@@ -157,12 +253,19 @@ const avatar = (u) =>
     ? `<img class="av" src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`
     : `<img class="av" alt="">`;
 
+const emptyFilters = () => ({text:"", min:"", max:"", types:[], order:"date"});
+let filters = emptyFilters();
 sb.auth.onAuthStateChange((_e, session) => {
   if (S.session?.user.id !== session?.user.id) {
+    if (!session || S.session) forgetCalendar();
+    displayedFor = null;
+    filters = emptyFilters();
     $("#dlg").close();
     Object.assign(S, {
       me: null,
       notes: [],
+      newcomers: [],
+      promptedMembers: new Set(),
       suggestions: 0,
       tab: 2,
       welcomed: null,
@@ -171,6 +274,7 @@ sb.auth.onAuthStateChange((_e, session) => {
       error: "",
     });
   }
+  if (!session) forgetCalendar();
   S.session = session;
   setTimeout(load, 0);
 });
@@ -202,6 +306,7 @@ async function load() {
     );
     if (version !== loadVersion) return;
     S.me = me;
+    if (!me?.approved || me.blocked) forgetCalendar();
     if (S.prefsUid !== uid) {
       S.prefsUid = uid;
       S.prefs = defaultPrefs();
@@ -266,6 +371,8 @@ async function load() {
         else S.evCounts[x.ev] = x;
       });
       S.emails = {};
+      findNewcomers();
+      saveCalendar(S, STATUSES, SUPABASE_URL);
 
       if (S.error.startsWith("Błąd odczytu:")) S.error = "";
     }
@@ -278,8 +385,7 @@ async function load() {
   }
 }
 
-const emptyFilters = () => ({text:"", min:"", max:"", types:[], order:"date"});
-let filters = emptyFilters();
+
 const normalizeSearch = value => String(value || "").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replaceAll("ł","l");
 
 function filterCalendar(events) {
@@ -387,7 +493,7 @@ function render() {
   app.innerHTML = `
     <header><h1>Kalendarz startowy β</h1>
       ${ok && S.me.is_admin ? `<button id="pend">Administracja${S.pending.length + (S.suggestions || 0) ? ` (${S.pending.length + (S.suggestions || 0)})` : ""}</button>` : ""}
-      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${S.notes.filter((n) => !n.seen).length})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
+      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${S.notes.filter((n) => !n.seen).length + (S.newcomers?.length || 0)})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
 ${ok ? navigation() : ""}${ok && S.tab === 1 ? personFilter() : ""}    ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
     <div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> <button id="personal">+ Prywatne</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
       <label><input type="checkbox" id="past" ${S.past ? "checked" : ""}> Pokaż minione</label></div>
@@ -1552,6 +1658,7 @@ document.addEventListener("click", async (ev) => {
       }
     } else if (t.id === "logout") {
       t.disabled = true;
+      forgetCalendar();
       checkResult(await sb.auth.signOut());
       S.me = null;
     } else if (t.id === "prefs") openPreferences();
@@ -1918,7 +2025,14 @@ function maybeWelcome() {
       };
       return;
     }
-    if (S.notes.some((n) => !n.seen)) inbox(true);
+    if (S.notes.some((n) => !n.seen) || S.newcomers?.some(u => !S.promptedMembers.has(u.user_id))) {
+      S.newcomers?.forEach(u => S.promptedMembers.add(u.user_id));
+      inbox(true);
+      const uid = S.me.user_id;
+      $("#dlg").addEventListener("close", () => {
+        if (S.me?.user_id === uid) showNews();
+      }, {once:true});
+    } else showNews();
     return;
   }
   if (!S.me || $("#dlg").open) return;
