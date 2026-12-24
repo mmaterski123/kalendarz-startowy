@@ -83,3 +83,79 @@ addEventListener("online",()=>{
   dialog.remove();
   if (!document.getElementById("dlg")?.open) location.reload();
 });
+
+const pushTopics={friends:"Dodanie do znajomych",members:"Nowi użytkownicy",events:"Powiadomienia z kalendarza i odpowiedzi na sugestie"};
+async function pushCall(action,subscription,options={}){
+  const res=await sb.functions.invoke("calendar-push",{body:{action,subscription:subscription?.toJSON(),...options}});
+  if(res.error){
+    const status=res.error.context?.status;
+    throw Error(status===429?"Odczekaj 10 sekund przed kolejnym testem.":status===409?"Wyłącz powiadomienia i włącz je dla bieżącego konta.":"Nie udało się połączyć z usługą powiadomień. Spróbuj ponownie.");
+  }
+  return res.data;
+}
+async function stopPush(){
+  if(!("serviceWorker" in navigator && "PushManager" in window))return;
+  const reg=await navigator.serviceWorker.getRegistration(new URL("./",location.href));
+  if(!reg||reg.scope!==new URL("./",location.href).href)return;
+  const sub=await reg.pushManager.getSubscription();
+  if(sub){
+    try{await pushCall("off",sub)}finally{await sub.unsubscribe()}
+  }
+}
+async function setupPush(){
+  const box=document.querySelector("#push-options");
+  if(!box)return;
+  const note=box.querySelector("[role=status]"), controls=box.querySelector(".push-controls");
+  if(!isSecureContext || !("Notification" in window && "PushManager" in window && "serviceWorker" in navigator)){
+    note.textContent="Ta przeglądarka nie udostępnia Web Push. Na iPhonie otwórz aplikację z ekranu początkowego.";return;
+  }
+  if(Notification.permission==="denied"){
+    note.textContent="Powiadomienia są zablokowane. Zezwól na nie w ustawieniach witryny i odśwież kalendarz.";return;
+  }
+  const uid=S.me.user_id;
+  let sub,reg,topics=null;
+  const selected=()=>Array.from(box.querySelectorAll("input:checked"),i=>i.value);
+  const draw=()=>{
+    controls.innerHTML=topics===null?'<button type="button" data-push="enable">Włącz powiadomienia</button>':
+      Object.entries(pushTopics).map(([v,label])=>`<label class="pref-option"><input type="checkbox" value="${v}" ${topics.includes(v)?"checked":""}> ${label}</label>`).join("")+
+      '<div class="row"><button type="button" data-push="save">Zapisz kategorie</button><button type="button" data-push="off">Wyłącz</button></div><div class="row"><button type="button" class="primary" data-push="test">Wyślij test teraz</button><button type="button" data-push="later">Test za 15 sekund</button></div>';
+  };
+  async function run(action){
+    if(!box.isConnected||S.me?.user_id!==uid)return;
+    note.textContent="Chwileczkę…";
+    controls.querySelectorAll("button,input").forEach(el=>el.disabled=true);
+    try{
+      if(action==="status"){
+        reg=await navigator.serviceWorker.getRegistration(new URL("./",location.href));
+        if(!reg?.active || reg.scope!==new URL("./",location.href).href)throw Error("Odśwież aplikację po zakończeniu instalacji.");
+        sub=await reg.pushManager.getSubscription();
+        if(sub)topics=(await pushCall("status",sub)).device?.topics??null;
+        note.textContent=topics?"Włączone na tym urządzeniu.":"Wyłączone na tym urządzeniu.";
+      }else if(action==="enable"){
+        if(await Notification.requestPermission()!=="granted")throw Error("Brak zgody na powiadomienia. Sprawdź uprawnienia witryny.");
+        const {key}=await pushCall("key");
+        if(!box.isConnected||S.me?.user_id!==uid)return;
+        if(sub)await sub.unsubscribe();
+        const bytes=Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
+        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+        if(S.me?.user_id!==uid){await sub.unsubscribe();return}
+        const defaults=Object.keys(pushTopics);
+        await pushCall("save",sub,{topics:defaults});
+        topics=defaults;note.textContent="Włączono. Teraz możesz wysłać test.";
+      }else if(action==="off"){
+        await stopPush();topics=null;sub=null;note.textContent="Wyłączono na tym urządzeniu.";
+      }else if(action==="save"){
+        const values=selected();
+        await pushCall("save",sub,{topics:values});topics=values;note.textContent="Zapisano kategorie na tym urządzeniu.";
+      }else{
+        const data=await pushCall("test",sub,{delay:action==="later"});
+        if(data.scheduled)note.textContent="Zamknij teraz aplikację. Test zostanie wysłany za 15 sekund.";
+        else if(data.status>=200&&data.status<300)note.textContent="Usługa przyjęła test. Sprawdź powiadomienia systemowe.";
+        else {if([404,410].includes(data.status)){topics=null;sub=null}throw Error("Test nie został przyjęty. Włącz powiadomienia ponownie.");}
+      }
+    }catch(error){note.textContent=error.message||"Nie udało się włączyć powiadomień."}
+    finally{if(reg?.active)draw();else controls.innerHTML='<button type="button" data-push="status">Ponów</button>'}
+  }
+  controls.onclick=e=>{if(e.target.dataset.push)run(e.target.dataset.push)};
+  await run("status");
+}

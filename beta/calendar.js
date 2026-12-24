@@ -93,6 +93,15 @@ function visibleRaces(e) {
 // BEGIN RELEASE DATA
 const releases = [
   {
+    "title": "24 grudnia 2026 · 2.1.0-beta.6",
+    "version": "2.1.0-beta.6",
+    "published": false,
+    "changes": [
+      "W ustawieniach możesz włączyć powiadomienia na tym urządzeniu, wybrać kategorie i wysłać test od razu lub za 15 sekund.",
+      "Do wydarzenia można dodać regulamin, a do każdej konkurencji oddzielną listę startową i wyniki."
+    ]
+  },
+  {
     "title": "24 grudnia 2026 · 2.1.0-beta.5",
     "version": "2.1.0-beta.5",
     "published": false,
@@ -212,6 +221,10 @@ function openPreferences() {
     <button id="install-option" type="button">Zainstaluj kalendarz</button></div>
     <p class="sf" id="install-guide" hidden role="status"></p></section>` + releaseHistory());
   refreshInstall();
+  if(S.me?.approved){
+    $("#install-guide").parentElement.insertAdjacentHTML("afterend",'<fieldset id="push-options"><legend>Powiadomienia na tym urządzeniu</legend><p class="sf">Działają także po zamknięciu aplikacji. Ciszę nocną ustaw w systemie. Kategorie zapisujesz osobno.</p><div class="push-controls"></div><p role="status" class="sf"></p></fieldset>');
+    setupPush();
+  }
   const initial = JSON.stringify([...new FormData($("#prefs-form"))]);
   $("#refresh-calendar").onclick = () => {
     if(initial !== JSON.stringify([...new FormData($("#prefs-form"))]) &&
@@ -750,6 +763,9 @@ function openSuggestion() {
   };
 }
 
+function resourceLink(url,label){
+  return isUrl(url)?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`:"";
+}
 function raceHtml(r) {
   const mine = S.rsvps.find(
     (x) => x.race_id === r.id && x.user_id === S.me.user_id,
@@ -785,7 +801,7 @@ function raceHtml(r) {
     <div class="race-body">
       ${conflicts.length ? `<p class="collision-note">⚠ Możliwa kolizja terminów: ${esc(conflicts.map(collisionLabel).join("; "))}</p>` : ""}
       ${r.notes ? `<p class="desc">${esc(r.notes)}</p>` : ""}
-      ${isUrl(r.url) ? `<p><a href="${esc(r.url)}" target="_blank" rel="noopener">Zapisy</a></p>` : ""}
+      ${[resourceLink(r.url,"Zapisy"),resourceLink(r.start_list_url,"Lista startowa"),resourceLink(r.results_url,"Wyniki")].filter(Boolean).join(" · ")}
       <div class="rsvp" role="group" aria-label="Twój status: ${esc(r.name || r.distance)}">${STATUSES.map(
         ([k, l]) =>
           `<button data-rsvp="${r.id}" data-status="${k}" aria-pressed="${mine === k}" style="${mine === k ? `background:var(--${k});border-color:var(--${k})` : ""}">${l}</button>`,
@@ -849,7 +865,7 @@ function card(e) {
       )}</div><h2>${esc(e.name)}</h2><div class="sf event-location">${e.location ? `<span>${esc(e.location)}</span>` : ""}${e.date_confirmed === false ? '<span class="date-estimate">Termin szacunkowy</span>' : ""}${chip}${overlaps.length ? `<span class="personal-warning" title="${esc(overlaps.map(collisionLabel).join("; "))}" aria-label="Możliwa kolizja deklaracji">⚠</span>` : ""}</div>${comparison(e)}</div>
     </summary>
     <div class="body">
-      <div class="event-tools">${e.description ? `<details class="more"><summary>Opis</summary><p class="desc">${esc(e.description)}</p></details>` : ""}${isUrl(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">Strona wydarzenia <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a>` : ""}</div>
+      <div class="event-tools">${resourceLink(e.rules_url,"Regulamin")}${e.description ? `<details class="more"><summary>Opis</summary><p class="desc">${esc(e.description)}</p></details>` : ""}${isUrl(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">Strona wydarzenia <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a>` : ""}</div>
       ${overlaps.length ? `<p class="collision-note">Możliwa kolizja Twoich deklaracji: ${esc(overlaps.map(collisionLabel).join("; "))}</p>` : ""}
       ${races.map(raceHtml).join("")}${S.races.filter((r) => r.event_id === e.id).length > races.length ? `<p class="sf">Ukryte konkurencje: ${S.races.filter((r) => r.event_id === e.id).length - races.length}</p>` : ""}
       ${canEdit ? `<div class="owner"><button data-edit="${e.id}">Edytuj</button><button data-del="${e.id}">Do kosza</button></div>` : ""}
@@ -1002,7 +1018,7 @@ function raceRow(r = {}) {
     <label>Wpisowe: progi cenowe (od najwcześniejszego, pole daty = obowiązuje do)</label>
     <div class="tiers">${(r.fees?.length ? r.fees : [{}]).map(tierRow).join("")}</div>
     <button type="button" data-addtier="1">Dodaj próg</button>
-    ${i("url", "Link do zapisów", "url", "https://")}
+    ${i("url", "Link do zapisów", "url", "https://")}${i("start_list_url","Lista startowa","url","https://")}${i("results_url","Wyniki","url","https://")}
     <label>Uwagi</label><textarea data-k="notes" rows="2">${esc(r.notes)}</textarea>
     <button type="button" data-rm="1" style="margin-top:8px">Usuń ten dystans</button></fieldset>`;
 }
@@ -1017,6 +1033,12 @@ function normalize(raw) {
   if (!Array.isArray(evs)) throw new Error('Brak tablicy "events".');
   return evs.map((e, i) => {
     const errors = [];
+    function link(value){
+      if(!value)return null;
+      if(typeof value==="string" && isUrl(value) && value.length<=2048 && !/\s/.test(value))return value;
+      errors.push("niepoprawny adres linku");
+      return null;
+    }
     if (!e.name) errors.push("brak nazwy");
     if (
       Object.hasOwn(e, "date_confirmed") &&
@@ -1041,6 +1063,8 @@ function normalize(raw) {
             : null,
         start_time: HM.test(r.start_time || "") ? r.start_time : null,
         spots: SPOTS[r.spots] ? r.spots : "unknown",
+        start_list_url: link(r.start_list_url),
+        results_url: link(r.results_url),
         url: isUrl(r.url) ? r.url : null,
         notes: r.notes || null,
         fees: (Array.isArray(r.fees) ? r.fees : [])
@@ -1061,6 +1085,7 @@ function normalize(raw) {
         date_confirmed: e.date_confirmed !== false,
         end_date: ISO.test(e.end_date || "") ? e.end_date : null,
         location: e.location || null,
+        rules_url: link(e.rules_url),
         url: isUrl(e.url) ? e.url : null,
         description: e.description || null,
       },
@@ -1231,6 +1256,7 @@ function openImport() {
     end_date: "Data końca",
     location: "Miejscowość",
     url: "Link",
+    rules_url:"Regulamin",start_list_url:"Lista startowa",results_url:"Wyniki",
     description: "Opis",
     distance: "Dystans",
     distance_km: "Dystans (km)",
@@ -1569,7 +1595,7 @@ function openForm(e = {}) {
     `<label>${label}</label><input name="${n}" type="${type}" placeholder="${ph}" ${req} value="${esc(e[n])}">`;
   dlg.innerHTML = `<form method="dialog" id="f"><h2>${e.id ? "Edytuj wydarzenie" : "Dodaj wydarzenie"}</h2>
     ${f("name", "Nazwa", "text", "", "required")}${f("event_date", "Pierwszy dzień", "date", "", "required")}${f("end_date", "Ostatni dzień (jeśli kilka dni)", "date")}<label class="date-confirm-field"><input type="checkbox" name="date_confirmed" ${e.date_confirmed !== false ? "checked" : ""}> Termin potwierdzony</label>
-    ${f("location", "Miejscowość", "text", "np. Lądek-Zdrój")}${f("url", "Strona wydarzenia", "url", "https://")}
+    ${f("location", "Miejscowość", "text", "np. Lądek-Zdrój")}${f("url", "Strona wydarzenia", "url", "https://")}${f("rules_url","Regulamin","url","https://")}
     <label>Opis</label><textarea name="description" rows="3">${esc(e.description)}</textarea>
     <h2 style="font-size:1.4rem;margin:18px 0 0">Dystanse</h2>
     <div id="races">${races.map(raceRow).join("")}</div>
@@ -1584,6 +1610,8 @@ function openForm(e = {}) {
   $("#cancel").onclick = () => dlg.close();
   $("#f").onsubmit = async (ev) => {
     ev.preventDefault();
+    const invalid=[...ev.target.querySelectorAll('input[type="url"]')].find(el=>el.value&&(!isUrl(el.value)||el.value.length>2048||/\s/.test(el.value)));
+    if(invalid){$("#ferr").textContent="Podaj adres http:// lub https:// bez spacji (do 2048 znaków).";invalid.focus();return;}
     const fd = Object.fromEntries(new FormData(ev.target));
     fd.date_confirmed = ev.target.elements.date_confirmed.checked;
     Object.keys(fd).forEach((k) => {
@@ -1689,6 +1717,7 @@ document.addEventListener("click", async (ev) => {
       }
     } else if (t.id === "logout") {
       t.disabled = true;
+      await stopPush().catch(()=>{});
       forgetCalendar();
       checkResult(await sb.auth.signOut());
       S.me = null;
@@ -2158,3 +2187,7 @@ document.addEventListener(
   },
   true,
 );
+
+navigator.serviceWorker?.addEventListener("message",e=>{
+  if(e.data==="push-open" && S.session && !$("#dlg").open)load();
+});

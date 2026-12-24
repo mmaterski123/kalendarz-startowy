@@ -19,3 +19,27 @@ self.addEventListener("fetch", event => {
      ![base.pathname,base.pathname+"index.html"].includes(url.pathname)) return;
   event.respondWith(fetch(req).catch(async () => (await caches.open(cacheName)).match(fallback)));
 });
+
+self.addEventListener("push",event=>{
+  const topic=event.data?.json()?.topic;
+  const messages={
+    test:"Test działa! Powiadomienia docierają na to urządzenie.",
+    members:"Do kalendarza dołączyła nowa osoba. Sprawdź, kto to!",
+    friends:"Ktoś dodał Cię do znajomych.",
+    events:"Masz nową wiadomość w kalendarzu."
+  };
+  event.waitUntil(self.registration.showNotification("Kalendarz startowy",{
+    body:messages[topic]||"Sprawdź nowości w kalendarzu.",
+    icon:new URL("icon-192.png",base).href,
+    data:{topic}
+  }));
+});
+self.addEventListener("notificationclick",event=>{
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const tabs=await self.clients.matchAll({type:"window"});
+    const tab=tabs.find(t=>new URL(t.url).pathname===base.pathname);
+    if(tab){await tab.focus();tab.postMessage("push-open");return}
+    await self.clients.openWindow(base.href);
+  })());
+});
