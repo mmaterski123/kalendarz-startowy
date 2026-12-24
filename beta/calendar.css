@@ -1053,3 +1053,12 @@ details.event[open] > summary .date::after {
 .google-start { margin:14px 0; }
 .google-start a {display:inline-block;padding:10px 12px;border:1px solid currentColor;border-radius:10px;font-weight:600;}
 .google-start small {display:block;margin-top:6px;line-height:1.4;}
+
+.event-starts {border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0 16px}
+.event-starts h3{margin:0 0 8px}
+.start-entry+.start-entry{border-top:1px solid var(--line);padding-top:12px}
+.event-starts .google-start{margin-bottom:0}
+.start-entry{overflow-wrap:anywhere}
+
+.pref-bar label[hidden]{display:none}
+.my-plans select{width:auto;max-width:100%;font:inherit;padding:5px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--card)}

@@ -1,7 +1,7 @@
 const tabs = [
   [
     "Mój kalendarz",
-    "Moje deklaracje i prywatne wydarzenia",
+    "Moje starty i prywatne wydarzenia",
     "M4 5h16v16H4z M8 3v5m8-5v5M4 10h16m-12 5 3 3 5-5",
   ],
   [
@@ -51,10 +51,18 @@ function friendCounts(ids) {
   for (const uid of signed) keen.delete(uid);
   return { signed: signed.size, keen: keen.size };
 }
+function myPlansMode(){
+  return localStorage.getItem("my-plans:"+S.me.user_id)||"plans";
+}
+function myPlansControl(){
+  return '<label class="my-plans">Pokaż <select id="my-plans">'+[["plans","Zapisany/a i Chętnie"],["signed","Tylko Zapisany/a"],["maybe","Także Nie wiem"],["all","Wszystkie deklaracje"]].map(([value,label])=>'<option value="'+value+'" '+(myPlansMode()===value?'selected':'')+'>'+label+'</option>').join("")+'</select></label>';
+}
 function inTab(e) {
   if (S.tab === 2) return true;
   if (e.personal) return S.tab === 0;
   if (selectedPerson()) return comparePlans(e).visible;
+  const mode=S.tab===0?myPlansMode():"plans";
+  const allowed=mode==="signed"?["signed"]:mode==="maybe"?["signed","keen","unknown"]:["signed","keen"];
   return S.races.some(
     (r) =>
       r.event_id === e.id &&
@@ -62,7 +70,7 @@ function inTab(e) {
         (x) =>
           x.race_id === r.id &&
           (S.tab === 0
-            ? x.user_id === S.me.user_id
+            ? x.user_id === S.me.user_id && (mode==="all"||allowed.includes(x.status))
             : isFriend(x.user_id) && ["signed", "keen"].includes(x.status)),
       ),
   );
@@ -116,7 +124,7 @@ function socialFields(p) {
       <li><strong>Zmień lub usuń deklarację</strong>
         Po zapisaniu się na zawody zmień „Chętnie” na „Zapisany/a”. Aby usunąć deklarację, wybierz ponownie aktywny status.</li>
       <li><strong>Porównaj plany ze znajomymi</strong>
-        „Mój kalendarz” zawiera Twoje deklaracje i prywatne wydarzenia. W zakładce „Znajomi” zobaczysz zawody, przy których znajomi udostępnili Ci status „Chętnie” lub „Zapisany/a”.</li>
+        „Mój kalendarz” domyślnie pokazuje „Zapisany/a”, „Chętnie” i prywatne wydarzenia. Pozostałe statusy znajdziesz w polu „Pokaż”. W zakładce „Znajomi” zobaczysz zawody, przy których znajomi udostępnili Ci status „Chętnie” lub „Zapisany/a”.</li>
     </ol>
   </details>
  ${

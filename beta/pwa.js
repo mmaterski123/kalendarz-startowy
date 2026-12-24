@@ -118,7 +118,7 @@ async function setupPush(){
   const draw=()=>{
     controls.innerHTML=topics===null?'<button type="button" data-push="enable">Włącz powiadomienia</button>':
       Object.entries(pushTopics).map(([v,label])=>`<label class="pref-option"><input type="checkbox" value="${v}" ${topics.includes(v)?"checked":""}> ${label}</label>`).join("")+
-      '<div class="row"><button type="button" data-push="save">Zapisz kategorie</button><button type="button" data-push="off">Wyłącz</button></div><div class="row"><button type="button" class="primary" data-push="test">Wyślij test teraz</button><button type="button" data-push="later">Test za 15 sekund</button></div>';
+      '<div class="row"><button type="button" data-push="save">Zapisz kategorie</button><button type="button" data-push="off">Wyłącz</button></div><!--TEST-START--><div class="row"><button type="button" class="primary" data-push="test">Wyślij test teraz</button><button type="button" data-push="later">Test za 15 sekund</button></div><!--TEST-END-->';
   };
   async function run(action){
     if(!box.isConnected||S.me?.user_id!==uid)return;
@@ -147,12 +147,12 @@ async function setupPush(){
       }else if(action==="save"){
         const values=selected();
         await pushCall("save",sub,{topics:values});topics=values;note.textContent="Zapisano kategorie na tym urządzeniu.";
-      }else{
+      }/*TEST-START*/else{
         const data=await pushCall("test",sub,{delay:action==="later"});
         if(data.scheduled)note.textContent="Zamknij teraz aplikację. Test zostanie wysłany za 15 sekund.";
         else if(data.status>=200&&data.status<300)note.textContent="Usługa przyjęła test. Sprawdź powiadomienia systemowe.";
         else {if([404,410].includes(data.status)){topics=null;sub=null}throw Error("Test nie został przyjęty. Włącz powiadomienia ponownie.");}
-      }
+      }/*TEST-END*/
     }catch(error){note.textContent=error.message||"Nie udało się włączyć powiadomień."}
     finally{if(reg?.active)draw();else controls.innerHTML='<button type="button" data-push="status">Ponów</button>'}
   }

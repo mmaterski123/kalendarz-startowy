@@ -75,7 +75,7 @@ function eligibleRaces(e) {
   return S.races.filter((r) => r.event_id === e.id && raceMatchesPrefs(r));
 }
 function eventVisible(e) {
-  if (selectedPerson()) return true;
+  if (S.tab===0 || selectedPerson()) return true;
   if (S.showAll) return true;
   const all = S.races.filter((r) => r.event_id === e.id),
     matched = eligibleRaces(e);
@@ -86,12 +86,21 @@ function eventVisible(e) {
 }
 function visibleRaces(e) {
   const all = S.races.filter((r) => r.event_id === e.id);
-  return selectedPerson() || S.showAll || S.prefs.mixed_mode === "all"
+  return S.tab===0 || selectedPerson() || S.showAll || S.prefs.mixed_mode === "all"
     ? all
     : all.filter(raceMatchesPrefs);
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {
+    "title": "24 grudnia 2026 · 2.1.0-beta.9",
+    "version": "2.1.0-beta.9",
+    "published": false,
+    "changes": [
+      "W „Moim kalendarzu” domyślnie widać prywatne wydarzenia i starty ze statusem „Zapisany/a” lub „Chętnie”. Pozostałe deklaracje możesz włączyć na liście.",
+      "Numer startowy i przycisk Kalendarza Google znajdziesz po rozwinięciu wydarzenia w sekcji „Twój start”. Przy kilku startach każdy ma własny numer."
+    ]
+  },
   {
     "title": "24 grudnia 2026 · 2.1.0-beta.8",
     "version": "2.1.0-beta.8",
@@ -116,7 +125,7 @@ const releases = [
     "version": "2.1.0-beta.6",
     "published": false,
     "changes": [
-      "W ustawieniach możesz włączyć powiadomienia na tym urządzeniu, wybrać kategorie i wysłać test od razu lub za 15 sekund.",
+      "W ustawieniach możesz włączyć powiadomienia na tym urządzeniu, wybrać kategorie.",
       "Do wydarzenia można dodać regulamin, a do każdej konkurencji oddzielną listę startową i wyniki."
     ]
   },
@@ -562,7 +571,7 @@ function render() {
 ${ok ? navigation() : ""}${ok && S.tab === 1 ? personFilter() : ""}    ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
     <div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> <button id="personal">+ Prywatne</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
       <label><input type="checkbox" id="past" ${S.past ? "checked" : ""}> Pokaż minione</label></div>
-    <div class="pref-bar">${filterControls()}<label ${selectedPerson() ? "hidden" : ""}><input type="checkbox" id="show-all" ${S.showAll ? "checked" : ""}> Pokaż wszystkie dyscypliny i statusy</label><span class="sf">${list.length} / ${dated.length} wydarzeń</span></div>
+    <div class="pref-bar">${filterControls()}${S.tab===0?myPlansControl():""}<label ${S.tab===0||selectedPerson() ? "hidden" : ""}><input type="checkbox" id="show-all" ${S.showAll ? "checked" : ""}> Pokaż wszystkie dyscypliny i statusy</label><span class="sf">${list.length} / ${dated.length} wydarzeń</span></div>
     ${!S.prefsReady ? '<p class="sf">Ustawienia niedostępne – wyświetlamy wszystkie wydarzenia.</p>' : ""}
     ${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}
     ${list.length ? list.map((e) => (e.personal ? personalCard(e) : card(e))).join("") : `<div class="panel center">Brak wydarzeń pasujących do filtrów.</div>`}`;
@@ -854,12 +863,19 @@ function raceHtml(r) {
         ([k, l]) =>
           `<button data-rsvp="${r.id}" data-status="${k}" aria-pressed="${mine === k}" style="${mine === k ? `background:var(--${k});border-color:var(--${k})` : ""}">${l}</button>`,
       ).join("")}</div>
-      ${mine==="signed"?`${googleRaceLink(r)}<div class="bib-edit"><label>Nr startowy <input type="text" maxlength="32" autocomplete="off" placeholder="np. 007A" value="${esc(declaration.bib_number||"")}"></label>
-      <button type="button" data-bib="${r.id}">Zapisz numer</button>
-      <small class="sf" role="status">Widoczny razem z deklaracją. Puste pole usuwa numer.</small></div>`:""}
       </div></details>`;
 }
 
+function signedStarts(e){
+  const starts=S.races.filter(r=>r.event_id===e.id).map(r=>[r,S.rsvps.find(x=>x.race_id===r.id&&x.user_id===S.me.user_id&&x.status==="signed")]).filter(([,x])=>x);
+  if(!starts.length)return "";
+  return '<section class="event-starts"><h3>'+ (starts.length===1?"Twój start":"Twoje starty")+'</h3>'+starts.map(([r,x])=>`<div class="start-entry">
+     <strong>${esc([r.name,r.distance,r.race_date&&fmt(r.race_date,{day:"numeric",month:"short"}),r.start_time?.slice(0,5)].filter(Boolean).join(" · "))}</strong>
+     <div class="bib-edit"><label>Nr startowy <input type="text" maxlength="32" autocomplete="off" placeholder="np. 007A" value="${esc(x.bib_number||"")}"></label>
+     <button type="button" data-bib="${r.id}">Zapisz numer</button>
+     <small class="sf" role="status">Widoczny razem z deklaracją. Puste pole usuwa numer.</small></div>
+     ${googleRaceLink(r)}</div>`).join("")+"</section>";
+}
 function card(e) {
   const races = visibleRaces(e).sort(
     (a, b) =>
@@ -918,6 +934,7 @@ function card(e) {
     <div class="body">
       <div class="event-tools">${resourceLink(e.rules_url,"Regulamin")}${e.description ? `<details class="more"><summary>Opis</summary><p class="desc">${esc(e.description)}</p></details>` : ""}${isUrl(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">Strona wydarzenia <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a>` : ""}</div>
       ${overlaps.length ? `<p class="collision-note">Możliwa kolizja Twoich deklaracji: ${esc(overlaps.map(collisionLabel).join("; "))}</p>` : ""}
+      ${signedStarts(e)}
       ${races.map(raceHtml).join("")}${S.races.filter((r) => r.event_id === e.id).length > races.length ? `<p class="sf">Ukryte konkurencje: ${S.races.filter((r) => r.event_id === e.id).length - races.length}</p>` : ""}
       ${canEdit ? `<div class="owner"><button data-edit="${e.id}">Edytuj</button><button data-del="${e.id}">Do kosza</button></div>` : ""}
     </div></details>`;
@@ -1893,6 +1910,9 @@ document.addEventListener("change", (ev) => {
     render();
   } else if (ev.target.id === "quick") {
     S.quick = ev.target.checked;
+    render();
+  } else if (ev.target.id === "my-plans") {
+    localStorage.setItem("my-plans:"+S.me.user_id,ev.target.value);
     render();
   } else if (ev.target.id === "show-all") {
     S.showAll = ev.target.checked;
