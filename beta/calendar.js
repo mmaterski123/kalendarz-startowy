@@ -229,22 +229,23 @@ function showNews() {
   displayedFor = user.id;
   const previous = releases.findIndex(r => r.version === seen);
   const changes = releases.slice(0, previous > 0 ? previous : releases.findIndex(r => r.published));
-  dlg.innerHTML = `<div id="release-news"><h2>Co nowego w kalendarzu?</h2>
-    ${releaseList(changes)}${releaseHistory()}
+  dlg.innerHTML = `<div id="release-news"><div class="news-head"><h2>Co nowego w kalendarzu?</h2><button type="button" id="news-close" aria-label="Zamknij nowości i przypomnij później" title="Później">×</button></div>
+    <div class="news-content" tabindex="0">${releaseList(changes)}${releaseHistory()}</div>
     <p class="err" role="alert"></p><div class="row"><button id="news-later">Później</button>
     <button class="primary" id="news-ok">Super, dzięki!</button></div></div>`;
   dlg.showModal();
   const ok = $("#news-ok"), later = $("#news-later"), error = $("#release-news .err");
-  later.onclick = () => dlg.close();
+  const dismiss = $("#news-close");
+  dismiss.onclick = later.onclick = () => dlg.close();
   ok.onclick = async () => {
-    ok.disabled = later.disabled = true;
+    ok.disabled = dismiss.disabled = later.disabled = true;
     try {
       const result = await sb.auth.updateUser({data:{[releaseKey]:appVersion}});
       if (result.error) throw result.error;
       if (ok.isConnected && S.session?.user.id === user.id) dlg.close();
     } catch {
       error.textContent = "Nie udało się zapisać na koncie. Spróbuj ponownie lub wybierz Później.";
-      ok.disabled = later.disabled = false;
+      ok.disabled = dismiss.disabled = later.disabled = false;
     }
   };
 }
