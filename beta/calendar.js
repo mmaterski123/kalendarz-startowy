@@ -93,6 +93,16 @@ function visibleRaces(e) {
 // BEGIN RELEASE DATA
 const releases = [
   {
+    "title": "24 grudnia 2026 · 2.1.0-beta.7",
+    "version": "2.1.0-beta.7",
+    "published": false,
+    "changes": [
+      "Przy statusie „Zapisany/a” możesz dodać numer startowy. Zobaczą go osoby, którym pokazujesz deklarację.",
+      "W powiadomieniach znajdziesz zmiany dotyczące Twoich zawodów. W ustawieniach możesz dodatkowo włączyć Push o miejscach i zapisach.",
+      "W ustawieniach utworzysz prywatny link iCal do swoich zapisanych startów."
+    ]
+  },
+  {
     "title": "24 grudnia 2026 · 2.1.0-beta.6",
     "version": "2.1.0-beta.6",
     "published": false,
@@ -224,6 +234,8 @@ function openPreferences() {
   if(S.me?.approved){
     $("#install-guide").parentElement.insertAdjacentHTML("afterend",'<fieldset id="push-options"><legend>Powiadomienia na tym urządzeniu</legend><p class="sf">Działają także po zamknięciu aplikacji. Ciszę nocną ustaw w systemie. Kategorie zapisujesz osobno.</p><div class="push-controls"></div><p role="status" class="sf"></p></fieldset>');
     setupPush();
+    $("#push-options").insertAdjacentHTML("afterend",'<fieldset id="calendar-feed"><legend>Moje starty · iCal</legend>Ładowanie…</fieldset>');
+    setupFeed();
   }
   const initial = JSON.stringify([...new FormData($("#prefs-form"))]);
   $("#refresh-calendar").onclick = () => {
@@ -630,7 +642,7 @@ function openPeople(id, kind, tab = "people") {
     for (const x of rows.filter((x) => x.status === k)) {
       const r = races.find((r) => r.id === x.race_id);
       if (!people.has(x.user_id)) people.set(x.user_id, []);
-      people.get(x.user_id).push(r.name || r.distance || "Bieg");
+      people.get(x.user_id).push((r.name || r.distance || "Bieg") + (x.bib_number && k==="signed" ? " · nr " + x.bib_number : ""));
     }
     return (
       '<section class="people-group"><h3 style="color:var(--' +
@@ -662,7 +674,7 @@ function openPeople(id, kind, tab = "people") {
                 "</span>"
               : "") +
             (own ? ' <span class="people-you">Ty</span>' : "") +
-            (race
+            (race && !names[0]?.includes(" · nr ")
               ? ""
               : '<span class="sf">' + esc(names.join(" · ")) + "</span>") +
             "</div></div>"
@@ -767,9 +779,10 @@ function resourceLink(url,label){
   return isUrl(url)?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`:"";
 }
 function raceHtml(r) {
-  const mine = S.rsvps.find(
+  const declaration = S.rsvps.find(
     (x) => x.race_id === r.id && x.user_id === S.me.user_id,
-  )?.status;
+  );
+  const mine = declaration?.status;
   const when = [
     r.race_date
       ? fmt(r.race_date, { weekday: "short", day: "numeric", month: "short" })
@@ -797,7 +810,7 @@ function raceHtml(r) {
   return `<details class="race" data-id="${r.id}" ${S.quick || S.open.has(r.id) ? "open" : ""}>
     <summary><div class="race-main"><h3>${esc(r.name || r.distance || "Bieg")}${!r.name || !r.distance ? typeIcon(r.type) : ""}</h3><span class="sf">${facts}</span></div><div class="race-meta">
       <span class="badge s-${r.spots}">${SPOTS[r.spots]}</span>${countPair([r.id], r.id, "race")}
-      ${mine ? `<span class="chip" style="background:var(--${mine})">${esc(myLabel)}</span>` : ""}</div></summary>
+      ${mine ? `<span class="chip" style="background:var(--${mine})">${esc(myLabel)}${mine==="signed" && declaration.bib_number?" · nr "+esc(declaration.bib_number):""}</span>` : ""}</div></summary>
     <div class="race-body">
       ${conflicts.length ? `<p class="collision-note">⚠ Możliwa kolizja terminów: ${esc(conflicts.map(collisionLabel).join("; "))}</p>` : ""}
       ${r.notes ? `<p class="desc">${esc(r.notes)}</p>` : ""}
@@ -806,6 +819,9 @@ function raceHtml(r) {
         ([k, l]) =>
           `<button data-rsvp="${r.id}" data-status="${k}" aria-pressed="${mine === k}" style="${mine === k ? `background:var(--${k});border-color:var(--${k})` : ""}">${l}</button>`,
       ).join("")}</div>
+      ${mine==="signed"?`<div class="bib-edit"><label>Nr startowy <input type="text" maxlength="32" autocomplete="off" placeholder="np. 007A" value="${esc(declaration.bib_number||"")}"></label>
+      <button type="button" data-bib="${r.id}">Zapisz numer</button>
+      <small class="sf" role="status">Widoczny razem z deklaracją. Puste pole usuwa numer.</small></div>`:""}
       </div></details>`;
 }
 
@@ -1702,6 +1718,20 @@ document.addEventListener("click", async (ev) => {
       );
       return;
     }
+    if(t.dataset.bib){
+      const box=t.closest(".bib-edit"), input=box.querySelector("input"),note=box.querySelector("small");
+      const number=input.value.trim()||null;
+      t.disabled=true;
+      try{
+        const result=await sb.from("rsvps").update({bib_number:number}).eq("user_id",S.me.user_id).eq("race_id",t.dataset.bib).eq("status","signed").select("race_id").single();
+        checkResult(result);
+        await load();
+        const msg=document.querySelector('[data-bib="'+t.dataset.bib+'"]')?.closest(".bib-edit")?.querySelector("small");
+        if(msg)msg.textContent=number?"Zapisano numer. Widoczny razem z deklaracją.":"Usunięto numer.";
+      }catch{note.textContent="Nie udało się zapisać numeru. Odśwież kalendarz i sprawdź status."}
+      finally{t.disabled=false}
+      return;
+    }
     await socialClick(t);
     if (t.id === "login") {
       const { error } = await sb.auth.signInWithOAuth({
@@ -1769,6 +1799,7 @@ document.addEventListener("click", async (ev) => {
       const cur = S.rsvps.find(
         (r) => r.race_id === t.dataset.rsvp && r.user_id === S.me.user_id,
       );
+      if(cur?.bib_number && !confirm("Zmiana deklaracji usunie Twój numer startowy. Kontynuować?"))return;
       const race = S.races.find((r) => r.id === t.dataset.rsvp);
       if (
         race &&

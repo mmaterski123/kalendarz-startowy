@@ -68,7 +68,7 @@ function inTab(e) {
   );
 }
 async function extras(me) {
-  const [friends, notes, personal, suggestions] = await Promise.all([
+  const [friends, notes, personal, suggestions, alerts] = await Promise.all([
     sb.rpc("followers"),
     sb
       .from("notifications")
@@ -81,11 +81,12 @@ async function extras(me) {
           .select("id", { count: "exact", head: true })
           .eq("status", "pending")
       : { count: 0 },
+    me.approved ? sb.from("race_alerts").select("*").order("created_at",{ascending:false}) : {data:[]},
   ]);
   [friends, notes, personal, suggestions].forEach(checkResult);
   return {
     followers: friends.data,
-    notes: notes.data,
+    notes: [...notes.data,...(alerts.data||[]).map(n=>({...n,raceAlert:true}))].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)),
     personal: personal.data.map((e) => ({ ...e, personal: true })),
     suggestions: suggestions.count,
   };
@@ -247,16 +248,19 @@ function inbox(onlyNew = false) {
     notes = S.notes.filter((n) => !onlyNew || !n.seen);
   d.innerHTML = `<h2>${onlyNew ? "Nowe powiadomienia" : "Historia powiadomień"}</h2>${newcomerCards()}${notes.map((n) => `<article class="panel"><small>${n.seen ? "" : "Nowe · "}${new Date(n.created_at).toLocaleString("pl-PL")}</small><p>${esc(n.message)}</p>${n.event_id && S.events.some((e) => e.id === n.event_id) ? `<button data-jump="${n.event_id}">Zobacz wydarzenie</button>` : n.actor && S.users[n.actor] && !follows(S.users[n.actor]) ? `<button data-follow="${n.actor}">Dodaj również</button>` : ""}</article>`).join("") || (S.newcomers?.length ? "" : "<p>Brak powiadomień.</p>")}<button onclick="this.closest('dialog').close()">Zamknij</button>`;
   if (!d.open) d.showModal();
-  const ids = notes.filter((n) => !n.seen).map((n) => n.id);
+  for(const raceAlert of [false,true]){
+  const batch=notes.filter(n=>!!n.raceAlert===raceAlert&&!n.seen);
+  const ids=batch.map(n=>n.id);
   if (ids.length)
-    sb.from("notifications")
+    sb.from(raceAlert?"race_alerts":"notifications")
       .update({ seen: true })
       .in("id", ids)
       .then(({ error }) => {
         if (error) S.error = error.message;
-        else notes.forEach((n) => (n.seen = true));
+        else batch.forEach((n) => (n.seen = true));
         render();
       });
+  }
 }
 async function socialClick(t) {
   const b = t.dataset,

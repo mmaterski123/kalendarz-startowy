@@ -26,7 +26,9 @@ self.addEventListener("push",event=>{
     test:"Test działa! Powiadomienia docierają na to urządzenie.",
     members:"Do kalendarza dołączyła nowa osoba. Sprawdź, kto to!",
     friends:"Ktoś dodał Cię do znajomych.",
-    events:"Masz nową wiadomość w kalendarzu."
+    events:"Masz nową wiadomość w kalendarzu.",
+    registration:"Zmieniły się informacje o zapisach lub opłatach.",
+    places:"Zmieniła się dostępność miejsc na obserwowanych zawodach."
   };
   event.waitUntil(self.registration.showNotification("Kalendarz startowy",{
     body:messages[topic]||"Sprawdź nowości w kalendarzu.",

@@ -84,7 +84,7 @@ addEventListener("online",()=>{
   if (!document.getElementById("dlg")?.open) location.reload();
 });
 
-const pushTopics={friends:"Dodanie do znajomych",members:"Nowi użytkownicy",events:"Powiadomienia z kalendarza i odpowiedzi na sugestie"};
+const pushTopics={friends:"Dodanie do znajomych",members:"Nowi użytkownicy",events:"Zmiany w zawodach i odpowiedzi na sugestie",registration:"Zmiany zapisów i opłat",places:"Dostępność miejsc"};
 async function pushCall(action,subscription,options={}){
   const res=await sb.functions.invoke("calendar-push",{body:{action,subscription:subscription?.toJSON(),...options}});
   if(res.error){
@@ -158,4 +158,44 @@ async function setupPush(){
   }
   controls.onclick=e=>{if(e.target.dataset.push)run(e.target.dataset.push)};
   await run("status");
+}
+
+function setupFeed(){
+  const target=document.getElementById("calendar-feed");
+  if(!target)return;
+  const uid=S.me.user_id;
+  async function change(action){
+    if(uid!==S.me?.user_id||!target.isConnected)return;
+    target.querySelectorAll("button").forEach(b=>b.disabled=true);
+    try{
+      const data=checkResult(await sb.rpc("calendar_subscription",{action})).data;
+      if(uid!==S.me?.user_id||!target.isConnected)return;
+      const active=action==="create"||data==="active";
+      target.innerHTML=`<legend>Moje starty · iCal</legend>
+        <p class="sf">Tylko „Zapisany/a”. Każdy, kto ma link, może odczytać Twoje starty. Nie udostępniaj go innym.</p>
+        <p>${active?"Subskrypcja aktywna":"Subskrypcja wyłączona"}</p>
+        <div class="row"><button type="button" class="primary" data-feed="create">${active?"Wygeneruj nowy link":"Utwórz prywatny link"}</button>
+        ${active?'<button type="button" data-feed="revoke">Unieważnij link</button>':""}</div>
+        <div class="feed-link"></div>
+        <details><summary>Jak podłączyć kalendarz?</summary>
+        <p>Wybierz subskrypcję z adresu URL, aby pobierać zmiany. W Google Calendar na komputerze wybierz „Inne kalendarze” → „+” → „Z adresu URL”. W Outlooku w przeglądarce wybierz „Dodaj kalendarz” → „Subskrybuj z Internetu”. W Kalendarzu Apple dodaj subskrybowany kalendarz.</p>
+        <p>Odświeżanie zależy od aplikacji kalendarza. Godziny startów podajemy według czasu polskiego. Bez godziny start będzie całodniowy.</p></details>`;
+      target.querySelectorAll("[data-feed]").forEach(b=>b.onclick=()=>{
+        if(!active||confirm("Obecny link przestanie działać we wszystkich kalendarzach. Kontynuować?"))change(b.dataset.feed);
+      });
+      if(action==="create"){
+        if(!/^[a-f0-9]{64}$/.test(data))throw Error();
+        const section=target.querySelector(".feed-link");
+        section.innerHTML='<p>Skopiuj teraz. Po zamknięciu ustawień adresu nie można ponownie wyświetlić.</p><input aria-label="Prywatny adres iCal" readonly><button type="button">Kopiuj adres</button>';
+        const input=section.querySelector("input"),copy=section.querySelector("button");
+        input.value=SUPABASE_URL+"/functions/v1/calendar-feed/"+data+"/starty.ics";
+        copy.onclick=async()=>{input.select();try{await navigator.clipboard.writeText(input.value);copy.textContent="Skopiowano"}catch{copy.textContent="Skopiuj zaznaczony adres ręcznie"}};
+        target.closest("dialog").addEventListener("close",()=>{input.value=""},{once:true});
+      }
+    }catch{
+      target.innerHTML='<legend>Moje starty · iCal</legend><p class="err">Nie udało się sprawdzić subskrypcji.</p><button type="button">Ponów</button>';
+      target.querySelector("button").onclick=()=>change("status");
+    }
+  }
+  change("status");
 }

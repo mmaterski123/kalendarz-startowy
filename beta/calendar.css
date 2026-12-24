@@ -1042,3 +1042,10 @@ details.event[open] > summary .date::after {
 .release li { line-height: 1.4; margin-bottom: .45rem; }
 .release li::marker { color: #16826c; }
 #release-news .row { justify-content: flex-end; flex-wrap: wrap; }
+.bib-edit { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.bib-edit input { width:9em; max-width:100%; padding:8px; border:1px solid var(--line);border-radius:8px;font:inherit; }
+.bib-edit small { flex-basis:100%; }
+#calendar-feed { min-width:0; }
+#calendar-feed details { margin-top:12px; }
+#calendar-feed summary { cursor:pointer; }
+#calendar-feed .feed-link input { width:100%; min-width:0; }
