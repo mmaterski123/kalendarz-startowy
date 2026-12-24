@@ -61,7 +61,10 @@ function applyTheme() {
   root.dataset.theme = theme;
   root.dataset.tone = theme === "standard" ? "light" : "dark";
   for (const link of document.querySelectorAll("[data-seasonal-icon]"))
-    link.href = "../assets/icons/" + theme + "/" + link.dataset.seasonalIcon;
+    link.href = "../assets/icons/" + season + "/" + link.dataset.seasonalIcon;
+  const manifest = document.querySelector('link[rel="manifest"]');
+  const path = (season === "standard" ? "manifest" : season) + ".webmanifest";
+  if (manifest && manifest.getAttribute("href") !== path) manifest.href = path;
   if (!document.body) return;
   stopEffects();
   document.querySelector("#fx-tools")?.remove();

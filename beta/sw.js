@@ -1,7 +1,7 @@
 // Cache only the self-contained read-only page. Never store API or OAuth responses.
 const base = new URL(self.registration.scope);
 const prefix = "starty:" + base.pathname + ":";
-const cacheName = prefix + "offline-1";
+const cacheName = prefix + "offline-2";
 const fallback = new URL("offline.html",base).href;
 self.addEventListener("install", event => event.waitUntil((async () => {
   const page = await fetch(fallback,{cache:"reload"});
@@ -16,6 +16,6 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
 self.addEventListener("fetch", event => {
   const req=event.request, url=new URL(req.url);
   if(req.mode!=="navigate" || req.method!=="GET" || url.origin!==base.origin ||
-     ![base.pathname,base.pathname+"index.html"].includes(url.pathname) || url.search) return;
+     ![base.pathname,base.pathname+"index.html"].includes(url.pathname)) return;
   event.respondWith(fetch(req).catch(async () => (await caches.open(cacheName)).match(fallback)));
 });

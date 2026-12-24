@@ -93,6 +93,15 @@ function visibleRaces(e) {
 // BEGIN RELEASE DATA
 const releases = [
   {
+    "title": "24 grudnia 2026 · 2.1.0-beta.4",
+    "version": "2.1.0-beta.4",
+    "published": false,
+    "changes": [
+      "Poprawiono podgląd kalendarza po utracie połączenia.",
+      "Ikony okolicznościowe są teraz niezależne od wybranego motywu."
+    ]
+  },
+  {
     "title": "24 grudnia 2026 · 2.1.0-beta.3",
     "version": "2.1.0-beta.3",
     "published": false,
@@ -257,7 +266,7 @@ const emptyFilters = () => ({text:"", min:"", max:"", types:[], order:"date"});
 let filters = emptyFilters();
 sb.auth.onAuthStateChange((_e, session) => {
   if (S.session?.user.id !== session?.user.id) {
-    if (!session || S.session) forgetCalendar();
+    if (S.session && (session || navigator.onLine)) forgetCalendar();
     displayedFor = null;
     filters = emptyFilters();
     $("#dlg").close();
@@ -274,7 +283,7 @@ sb.auth.onAuthStateChange((_e, session) => {
       error: "",
     });
   }
-  if (!session) forgetCalendar();
+  if (!session && navigator.onLine) forgetCalendar();
   S.session = session;
   setTimeout(load, 0);
 });
@@ -380,6 +389,10 @@ async function load() {
     maybeWelcome();
   } catch (err) {
     if (version !== loadVersion) return;
+    if (!navigator.onLine || /failed to fetch|networkerror|load failed|network request failed|fetch failed|timeout/i.test(err.message)) {
+      offlinePreview();
+      return;
+    }
     S.error = "Błąd odczytu: " + err.message;
     render();
   }
@@ -471,7 +484,7 @@ function render() {
     return;
   }
   if (!S.me) {
-    app.innerHTML = `<div class="center"><h1>Chwileczkę…</h1>${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}<p>Twoje konto jest jeszcze zakładane. Odśwież stronę za moment.</p><button id="logout">Wyloguj</button></div>`;
+    app.innerHTML = `<div class="center"><h1>Chwileczkę…</h1>${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}${S.error ? '<button onclick="location.reload()">Spróbuj ponownie</button>' : "<p>Twoje konto jest jeszcze zakładane. Odśwież stronę za moment.</p>"}<button id="logout">Wyloguj</button></div>`;
     return;
   }
   if (S.me.blocked) {

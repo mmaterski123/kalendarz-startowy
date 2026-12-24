@@ -13,10 +13,14 @@ article{margin:12px 0;overflow-wrap:anywhere}button{font:inherit;font-weight:bol
 time,strong{color:#1e5b45;font-weight:700}p{margin:8px 0}label{display:block;padding:12px 0}
 </style>
 <header><div><h1>Kalendarz startowy</h1><p>Brak połączenia · tylko do odczytu</p>
-<button onclick="location.reload()">Spróbuj ponownie</button></div></header>
+<button onclick="retryCalendar()">Spróbuj ponownie</button></div></header>
 <main><div id="stamp"></div><label hidden><input type="checkbox"> Tylko moje deklaracje</label><div id="list"></div></main>
 <script>
-const key="starty:offline:"+new URL("./",location.href).pathname;
+function retryCalendar(){
+  if(window.parent===window) location.reload();
+  else parent.location.reload();
+}
+const key="starty:offline:"+new URL("./",document.baseURI).pathname;
 const check=document.querySelector("input"), list=document.querySelector("#list"), stamp=document.querySelector("#stamp");
 function draw(){
   list.replaceChildren();
@@ -50,6 +54,6 @@ check.onchange=draw;
 addEventListener("storage",draw);
 addEventListener("pageshow",draw);
 addEventListener("pagehide",()=>list.replaceChildren());
-addEventListener("online",()=>location.reload());
+if(window.parent===window) addEventListener("online",()=>retryCalendar());
 draw();
 </script></html>
