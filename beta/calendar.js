@@ -92,6 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {"title":"26 grudnia 2026 · 2.1.0-beta.12","version":"2.1.0-beta.12","published":false,"changes":["Administratorzy otrzymują powiadomienia o nowych sugestiach wydarzeń i kontach do zatwierdzenia."]},
   {title:"26 grudnia 2026 · 2.1.0-beta.11",version:"2.1.0-beta.11",published:false, changes:["W zakładce Moje osiągnięcia czeka pierwszy medal. Po ukończeniu biegu głównego XV Wartko Trail potwierdź swój start i dodaj prywatny wynik."]},
   {
     "title": "24 grudnia 2026 · 2.1.0-beta.10",
@@ -346,7 +347,7 @@ sb.auth.onAuthStateChange((_e, session) => {
       me: null,
       notes: [],
       newcomers: [],
-      promptedMembers: new Set(),
+      promptedMembers: new Set(), adminSuggestions: [], promptedAdmin: new Set(),
       suggestions: 0,
       tab: 2,
       welcomed: null,
@@ -583,7 +584,7 @@ function render() {
   app.innerHTML = `
     <header><h1>Kalendarz startowy β</h1>
       ${ok && S.me.is_admin ? `<button id="pend">Administracja${S.pending.length + (S.suggestions || 0) ? ` (${S.pending.length + (S.suggestions || 0)})` : ""}</button>` : ""}
-      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${S.notes.filter((n) => !n.seen).length + (S.newcomers?.length || 0)})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
+      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${adminQueue().length + S.notes.filter((n) => !n.seen).length + (S.newcomers?.length || 0)})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
 ${ok ? navigation() : ""}${ok && S.tab === 1 ? personFilter() : ""}    ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
     ${ok && S.tab===3 ? awardShelf() : `<div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> <button id="personal">+ Prywatne</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
       <label><input type="checkbox" id="past" ${S.past ? "checked" : ""}> Pokaż minione</label></div>
@@ -1831,6 +1832,7 @@ document.addEventListener("click", async (ev) => {
     else if (t.id === "suggest") openSuggestion();
     else if (t.id === "suggestions") await openSuggestions();
     else if (t.id === "add") openForm();
+    else if (t.id === "review-accounts" && S.me.is_admin) await openPending(true);
     else if (t.id === "pend") await openPending();
     else if (t.id === "trash") await openTrash();
     else if (t.id === "merge") openMerge();
@@ -2025,7 +2027,7 @@ async function openTrash() {
       }),
   );
 }
-async function openPending() {
+async function openPending(pendingOnly=false) {
   const dlg = $("#dlg");
   dlg.innerHTML =
     '<h2>Administracja</h2><p>Ładowanie…</p><button id="pclose">Zamknij</button>';
@@ -2149,6 +2151,7 @@ async function openPending() {
       })
       .join("");
   }
+  if(pendingOnly===true) $("#uf").value="pending";
   $("#uf").onchange = draw;
   draw();
   $("#pclose").onclick = () => dlg.close();
@@ -2168,7 +2171,7 @@ async function openPending() {
         }),
       );
       await load();
-      await openPending();
+      await openPending(pendingOnly===true);
     } catch (err) {
       $("#ue").textContent = err.message;
       draw();
@@ -2195,7 +2198,7 @@ function maybeWelcome() {
       };
       return;
     }
-    if (S.notes.some((n) => !n.seen) || S.newcomers?.some(u => !S.promptedMembers.has(u.user_id))) {
+    if (adminQueue().some(id=>!S.promptedAdmin.has(id)) || S.notes.some((n) => !n.seen) || S.newcomers?.some(u => !S.promptedMembers.has(u.user_id))) {
       S.newcomers?.forEach(u => S.promptedMembers.add(u.user_id));
       inbox(true);
       const uid = S.me.user_id;

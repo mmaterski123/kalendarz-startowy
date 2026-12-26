@@ -84,7 +84,7 @@ addEventListener("online",()=>{
   if (!document.getElementById("dlg")?.open) location.reload();
 });
 
-const pushTopics={friends:"Dodanie do znajomych",members:"Nowi użytkownicy",events:"Zmiany w zawodach i odpowiedzi na sugestie",registration:"Zmiany zapisów i opłat",places:"Dostępność miejsc"};
+const standardTopics={friends:"Dodanie do znajomych",members:"Nowi użytkownicy",events:"Zmiany w zawodach i odpowiedzi na sugestie",registration:"Zmiany zapisów i opłat",places:"Dostępność miejsc"};
 async function pushCall(action,subscription,options={}){
   const res=await sb.functions.invoke("calendar-push",{body:{action,subscription:subscription?.toJSON(),...options}});
   if(res.error){
@@ -103,6 +103,7 @@ async function stopPush(){
   }
 }
 async function setupPush(){
+  const pushTopics=S.me?.is_admin?{...standardTopics,members:"Nowi użytkownicy i konta do zatwierdzenia",events:"Zmiany w zawodach, odpowiedzi i nowe sugestie wydarzeń"}:standardTopics;
   const box=document.querySelector("#push-options");
   if(!box)return;
   const note=box.querySelector("[role=status]"), controls=box.querySelector(".push-controls");

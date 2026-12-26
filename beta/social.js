@@ -88,7 +88,7 @@ async function extras(me) {
     me.is_admin
       ? sb
           .from("event_suggestions")
-          .select("id", { count: "exact", head: true })
+          .select("id", { count: "exact" })
           .eq("status", "pending")
       : { count: 0 },
     me.approved ? sb.from("race_alerts").select("*").order("created_at",{ascending:false}) : {data:[]},
@@ -99,6 +99,7 @@ async function extras(me) {
     notes: [...notes.data,...(alerts.data||[]).map(n=>({...n,raceAlert:true}))].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)),
     personal: personal.data.map((e) => ({ ...e, personal: true })),
     suggestions: suggestions.count,
+    adminSuggestions: suggestions.data || [],
   };
 }
 function socialFields(p) {
@@ -253,10 +254,25 @@ async function resolveNewcomer(button) {
   } finally { buttons.forEach(b => b.disabled = false); }
 }
 
+function adminQueue(){
+  if(!S.me?.approved || !S.me.is_admin || S.me.blocked)return [];
+  return [
+    ...S.pending.map(u=>"account:"+u.user_id),
+    ...(S.adminSuggestions||[]).map(s=>"suggestion:"+s.id)
+  ];
+}
+function adminNotice(){
+  if(!adminQueue().length)return "";
+  return '<article class="panel"><h3>Administracja · Do sprawdzenia</h3>'+
+    (S.pending.length?'<p><button id="review-accounts">Konta do zatwierdzenia ('+S.pending.length+')</button></p>':'')+
+    (S.suggestions?'<p><button id="suggestions">Sugestie wydarzeń ('+S.suggestions+')</button></p>':'')+
+    '</article>';
+}
 function inbox(onlyNew = false) {
+  S.promptedAdmin=new Set(adminQueue());
   const d = $("#dlg"),
     notes = S.notes.filter((n) => !onlyNew || !n.seen);
-  d.innerHTML = `<h2>${onlyNew ? "Nowe powiadomienia" : "Historia powiadomień"}</h2>${newcomerCards()}${notes.map((n) => `<article class="panel"><small>${n.seen ? "" : "Nowe · "}${new Date(n.created_at).toLocaleString("pl-PL")}</small><p>${esc(n.message)}</p>${n.event_id && S.events.some((e) => e.id === n.event_id) ? `<button data-jump="${n.event_id}">Zobacz wydarzenie</button>` : n.actor && S.users[n.actor] && !follows(S.users[n.actor]) ? `<button data-follow="${n.actor}">Dodaj również</button>` : ""}</article>`).join("") || (S.newcomers?.length ? "" : "<p>Brak powiadomień.</p>")}<button onclick="this.closest('dialog').close()">Zamknij</button>`;
+  d.innerHTML = `<h2>${onlyNew ? "Nowe powiadomienia" : "Historia powiadomień"}</h2>${adminNotice()}${newcomerCards()}${notes.map((n) => `<article class="panel"><small>${n.seen ? "" : "Nowe · "}${new Date(n.created_at).toLocaleString("pl-PL")}</small><p>${esc(n.message)}</p>${n.event_id && S.events.some((e) => e.id === n.event_id) ? `<button data-jump="${n.event_id}">Zobacz wydarzenie</button>` : n.actor && S.users[n.actor] && !follows(S.users[n.actor]) ? `<button data-follow="${n.actor}">Dodaj również</button>` : ""}</article>`).join("") || (adminQueue().length || S.newcomers?.length ? "" : "<p>Brak powiadomień.</p>")}<button onclick="this.closest('dialog').close()">Zamknij</button>`;
   if (!d.open) d.showModal();
   for(const raceAlert of [false,true]){
   const batch=notes.filter(n=>!!n.raceAlert===raceAlert&&!n.seen);

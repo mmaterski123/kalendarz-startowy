@@ -23,6 +23,8 @@ self.addEventListener("fetch", event => {
 self.addEventListener("push",event=>{
   const topic=event.data?.json()?.topic;
   const messages={
+    admin_account:"Nowe konto czeka na zatwierdzenie.",
+    admin_suggestion:"Nowa sugestia wydarzenia czeka na sprawdzenie.",
     test:"Test działa! Powiadomienia docierają na to urządzenie.",
     members:"Do kalendarza dołączyła nowa osoba. Sprawdź, kto to!",
     friends:"Ktoś dodał Cię do znajomych.",

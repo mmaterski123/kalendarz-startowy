@@ -92,6 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {"title":"26 grudnia 2026 · 2.1.1","version":"2.1.1","published":true,"changes":["W zakładce Moje osiągnięcia odbierzesz medal za bieg główny XV Wartko Trail i zapiszesz prywatny wynik.","Administratorzy otrzymują powiadomienia o nowych sugestiach wydarzeń i kontach do zatwierdzenia."]},
   {
     "title": "24 grudnia 2026 · 2.1.0",
     "version": "2.1.0",
@@ -289,7 +290,7 @@ sb.auth.onAuthStateChange((_e, session) => {
       me: null,
       notes: [],
       newcomers: [],
-      promptedMembers: new Set(),
+      promptedMembers: new Set(), adminSuggestions: [], promptedAdmin: new Set(),
       suggestions: 0,
       tab: 2,
       welcomed: null,
@@ -350,7 +351,7 @@ async function load() {
       void sb.rpc("touch_activity").then((r) => {
         if (r.error) console.warn(r.error.message);
       });
-      const [ev, rs, rc, us, ic, pref, extra] = await Promise.all([
+      const [ev, rs, rc, us, ic, pref, extra, medals, results] = await Promise.all([
         sb.from("events").select("*").order("event_date"),
         sb.from("rsvps").select("*"),
         sb.from("event_races").select("*"),
@@ -362,12 +363,17 @@ async function load() {
           .eq("user_id", uid)
           .maybeSingle(),
         extras(me),
+        sb.from("medals").select("*"),
+        sb.from("race_results").select("*").eq("user_id",uid),
       ]);
       if (version !== loadVersion) return;
       [ev, rs, rc, us, ic].forEach(checkResult);
       Object.assign(S, extra);
+      S.awardError=!!(medals.error || results.error);
+      S.medals=medals.data||[];
+      S.results=results.data||[];
       S.tab =
-        [0, 1, 2].find(
+        (me.approved?[0, 1, 2, 3]:[0, 1, 2]).find(
           (i) => String(i) === localStorage.getItem("tab:" + uid),
         ) ?? 2;
       S.prefsReady = !pref.error;
@@ -521,14 +527,15 @@ function render() {
   app.innerHTML = `
     <header><h1>Kalendarz startowy</h1>
       ${ok && S.me.is_admin ? `<button id="pend">Administracja${S.pending.length + (S.suggestions || 0) ? ` (${S.pending.length + (S.suggestions || 0)})` : ""}</button>` : ""}
-      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${S.notes.filter((n) => !n.seen).length + (S.newcomers?.length || 0)})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
+      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${adminQueue().length + S.notes.filter((n) => !n.seen).length + (S.newcomers?.length || 0)})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
 ${ok ? navigation() : ""}${ok && S.tab === 1 ? personFilter() : ""}    ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
-    <div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> <button id="personal">+ Prywatne</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
+    ${ok && S.tab===3 ? awardShelf() : `<div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> <button id="personal">+ Prywatne</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
       <label><input type="checkbox" id="past" ${S.past ? "checked" : ""}> Pokaż minione</label></div>
     <div class="pref-bar">${filterControls()}${S.tab===0?myPlansControl():""}<label ${S.tab===0||selectedPerson() ? "hidden" : ""}><input type="checkbox" id="show-all" ${S.showAll ? "checked" : ""}> Pokaż wszystkie dyscypliny i statusy</label><span class="sf">${list.length} / ${dated.length} wydarzeń</span></div>
     ${!S.prefsReady ? '<p class="sf">Ustawienia niedostępne – wyświetlamy wszystkie wydarzenia.</p>' : ""}
     ${S.error ? `<p class="err">${esc(S.error)}</p>` : ""}
-    ${list.length ? list.map((e) => (e.personal ? personalCard(e) : card(e))).join("") : `<div class="panel center">Brak wydarzeń pasujących do filtrów.</div>`}`;
+    ${list.length ? list.map((e) => (e.personal ? personalCard(e) : card(e))).join("") : `<div class="panel center">Brak wydarzeń pasujących do filtrów.</div>`}`}`;
+  if(ok && S.tab===3)return;
   $("#filters").onclick = openFilters;
   if ($("#clear-filters")) $("#clear-filters").onclick = () => setFilters(emptyFilters());
 }
@@ -830,6 +837,7 @@ function signedStarts(e){
   if(!starts.length)return "";
   return '<section class="event-starts"><h3>'+ (starts.length===1?"Twój start":"Twoje starty")+'</h3>'+starts.map(([r,x])=>`<div class="start-entry">
      <strong>${esc([r.name,r.distance,r.race_date&&fmt(r.race_date,{day:"numeric",month:"short"}),r.start_time?.slice(0,5)].filter(Boolean).join(" · "))}</strong>
+     ${S.me.approved && !S.awardError && S.medals?.some(m=>m.race_id===r.id) ? awardEntries().filter(a=>a.race_id===r.id).map(awardCard).join("") : ""}
      ${x.listed_at?listMark(x)+" Na liście startowej":""}
      <div class="bib-edit"><label>Nr startowy <input type="text" maxlength="32" autocomplete="off" placeholder="np. 007A" value="${esc(x.bib_number||"")}"></label>
      <button type="button" data-bib="${r.id}">Zapisz numer</button>
@@ -1767,6 +1775,7 @@ document.addEventListener("click", async (ev) => {
     else if (t.id === "suggest") openSuggestion();
     else if (t.id === "suggestions") await openSuggestions();
     else if (t.id === "add") openForm();
+    else if (t.id === "review-accounts" && S.me.is_admin) await openPending(true);
     else if (t.id === "pend") await openPending();
     else if (t.id === "trash") await openTrash();
     else if (t.id === "merge") openMerge();
@@ -1961,7 +1970,7 @@ async function openTrash() {
       }),
   );
 }
-async function openPending() {
+async function openPending(pendingOnly=false) {
   const dlg = $("#dlg");
   dlg.innerHTML =
     '<h2>Administracja</h2><p>Ładowanie…</p><button id="pclose">Zamknij</button>';
@@ -2085,6 +2094,7 @@ async function openPending() {
       })
       .join("");
   }
+  if(pendingOnly===true) $("#uf").value="pending";
   $("#uf").onchange = draw;
   draw();
   $("#pclose").onclick = () => dlg.close();
@@ -2104,7 +2114,7 @@ async function openPending() {
         }),
       );
       await load();
-      await openPending();
+      await openPending(pendingOnly===true);
     } catch (err) {
       $("#ue").textContent = err.message;
       draw();
@@ -2131,7 +2141,7 @@ function maybeWelcome() {
       };
       return;
     }
-    if (S.notes.some((n) => !n.seen) || S.newcomers?.some(u => !S.promptedMembers.has(u.user_id))) {
+    if (adminQueue().some(id=>!S.promptedAdmin.has(id)) || S.notes.some((n) => !n.seen) || S.newcomers?.some(u => !S.promptedMembers.has(u.user_id))) {
       S.newcomers?.forEach(u => S.promptedMembers.add(u.user_id));
       inbox(true);
       const uid = S.me.user_id;
