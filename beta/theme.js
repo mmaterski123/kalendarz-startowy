@@ -59,6 +59,7 @@ function applyTheme() {
         : "standard";
   const root = document.documentElement;
   root.dataset.theme = theme;
+  document.getElementById("season-toggle")?.setAttribute("aria-checked", String(theme !== "standard"));
   root.dataset.tone = theme === "standard" ? "light" : "dark";
   for (const link of document.querySelectorAll("[data-seasonal-icon]"))
     link.href = "../assets/icons/" + season + "/" + link.dataset.seasonalIcon;
