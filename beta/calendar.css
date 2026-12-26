@@ -1072,3 +1072,15 @@ details.event[open] > summary .date::after {
 #news-close { flex: 0 0 44px; height: 44px; padding: 0; font-size: 1.7rem; line-height: 1; }
 .news-content { overflow-y: auto; overscroll-behavior: contain; margin-block: 8px; }
 #release-news .err:empty { display: none; }
+
+.shelf{padding:18px}
+.shelf h2,.award h3{margin:0 0 8px}
+.award{display:flex;align-items:center;gap:16px;padding:14px;background:#edf4f0;color:#12222b;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}
+.award img{width:30%;max-width:185px;flex-shrink:0}
+.award:not(.won) img{filter:grayscale(1);opacity:.55}
+.award strong{display:block;color:#1e5b45}
+.award button{margin:6px 6px 0 0}
+#finish-form .places{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#finish-form label{min-width:0}
+#finish-form input[type=checkbox]{width:auto;display:inline}
+@media(max-width:540px){.award{flex-direction:column;text-align:center}.award img{width:50%;max-width:150px}}
