@@ -446,18 +446,20 @@ async function socialClick(t) {
 }
 async function openSuggestions() {
   const d = $("#dlg");
+  d.innerHTML = dialogHeading("Sugestie") + "<p>Ładowanie…</p>";
   if (!d.open) d.showModal();
-  const rows = checkResult(
-    await sb
+  const marker = d.querySelector("[data-dialog-close]");
+  const result = await sb
       .from("event_suggestions")
       .select("*")
-      .order("created_at", { ascending: false }),
-  ).data;
+      .order("created_at", { ascending: false });
+  if (!d.open || !marker.isConnected) return;
+  const rows = checkResult(result).data;
   const row = (
     x,
   ) => `<article class="panel"><label>${x.status === "pending" ? `<input type="checkbox" name="resolve" value="${x.id}">` : ""} ${esc(x.name)}</label>${esc(S.users[x.user_id]?.name || "Użytkownik")} · ${esc(new Date(x.created_at).toLocaleDateString("pl-PL"))}
  ${isUrl(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">Link</a>` : ""}<p>${esc(x.notes)}</p>${x.status === "done" ? "Zrealizowano · " + esc(S.events.find((e) => e.id === x.event_id)?.name || "wydarzenie niedostępne") : x.status === "rejected" ? "Odrzucono" : ""}</article>`;
-  d.innerHTML = `<h2>Sugestie (${rows.filter((x) => x.status === "pending").length})</h2>${rows
+  d.innerHTML = `${dialogHeading(`Sugestie (${rows.filter((x) => x.status === "pending").length})`)}${rows
     .filter((x) => x.status === "pending")
     .map(row)
     .join(
@@ -480,8 +482,9 @@ async function openSuggestions() {
           "Zaznacz sugestie i wybierz wydarzenie do realizacji.";
         return;
       }
+      d.dataset.busy = "1";
+      d.querySelectorAll("button,select,input").forEach(control => control.disabled = true);
       try {
-        b.disabled = true;
         checkResult(
           await sb
             .from("event_suggestions")
@@ -490,10 +493,13 @@ async function openSuggestions() {
             .in("id", ids),
         );
         await load();
-        await openSuggestions();
+        if (d.open && S.me?.is_admin) await openSuggestions();
       } catch (e) {
-        b.disabled = false;
-        d.querySelector(".err").textContent = e.message;
+        const error = d.querySelector(".err");
+        if (error) error.textContent = e.message;
+      } finally {
+        delete d.dataset.busy;
+        d.querySelectorAll("button,select,input").forEach(control => control.disabled = false);
       }
     };
 }

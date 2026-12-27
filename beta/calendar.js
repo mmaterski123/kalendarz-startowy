@@ -92,6 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {"title":"27 grudnia 2026 · 2.1.0-beta.15","version":"2.1.0-beta.15","published":false,"changes":["Górny pasek wykorzystuje ikony z licznikami, a ustawienia i administrację można zamknąć krzyżykiem w nagłówku."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.14","version":"2.1.0-beta.14","published":false,"changes":["Powiadomienia dotyczące jednego wydarzenia z krótkiego okresu są grupowane. Możesz również przywrócić status nieprzeczytane."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.13","version":"2.1.0-beta.13","published":false,"changes":["Powiadomienia zachowują status nieprzeczytanych po zamknięciu okna. Możesz wrócić do historii i oznaczać wiadomości pojedynczo lub zbiorczo."]},
   {"title":"26 grudnia 2026 · 2.1.0-beta.12","version":"2.1.0-beta.12","published":false,"changes":["Administratorzy otrzymują powiadomienia o nowych sugestiach wydarzeń i kontach do zatwierdzenia."]},
@@ -253,10 +254,13 @@ function showNews() {
     }
   };
 }
+function dialogHeading(title) {
+  return `<div class="dialog-heading"><h2>${esc(title)}</h2><button class="dialog-close" type="button" data-dialog-close aria-label="Zamknij: ${esc(title)}" title="Zamknij">×</button></div>`;
+}
 function openPreferences() {
   const dlg = $("#dlg"),
     p = S.prefs;
-  dlg.innerHTML = `<form id="prefs-form"><h2>Moje ustawienia</h2>${socialFields(p)}<p class="sf">Preferencje zapisujemy na Twoim koncie.</p><fieldset><legend>Interesujące mnie dyscypliny</legend>${DISCIPLINES.map((k) => `<label class="pref-option"><input type="checkbox" name="discipline" value="${k}" ${p.disciplines.includes(k) ? "checked" : ""}> ${esc(TYPES[k])}</label>`).join("")}</fieldset><fieldset><legend>Wyświetlanie konkurencji</legend><p class="sf">Jeśli wydarzenie obejmuje kilka dyscyplin:</p><label class="pref-option"><input type="radio" name="mixed_mode" value="matching" ${p.mixed_mode === "matching" ? "checked" : ""}> Pokazuj tylko wybrane przeze mnie dyscypliny</label><label class="pref-option"><input type="radio" name="mixed_mode" value="all" ${p.mixed_mode === "all" ? "checked" : ""}> Pokazuj również pozostałe konkurencje tego wydarzenia</label></fieldset><label class="pref-option"><input type="checkbox" name="hide_out" ${p.hide_out ? "checked" : ""}> Ukrywaj wydarzenia, z których rezygnuję</label><p class="sf">Wydarzenie ukryje się, gdy wszystkie pasujące konkurencje mają status Odpadam.</p><p id="pref-error" class="err"></p><div class="row"><button type="button" id="pref-cancel">Anuluj</button><button class="primary" type="submit">Zapisz</button></div></form>`;
+  dlg.innerHTML = `<form id="prefs-form">${dialogHeading("Moje ustawienia")}${socialFields(p)}<p class="sf">Preferencje zapisujemy na Twoim koncie.</p><fieldset><legend>Interesujące mnie dyscypliny</legend>${DISCIPLINES.map((k) => `<label class="pref-option"><input type="checkbox" name="discipline" value="${k}" ${p.disciplines.includes(k) ? "checked" : ""}> ${esc(TYPES[k])}</label>`).join("")}</fieldset><fieldset><legend>Wyświetlanie konkurencji</legend><p class="sf">Jeśli wydarzenie obejmuje kilka dyscyplin:</p><label class="pref-option"><input type="radio" name="mixed_mode" value="matching" ${p.mixed_mode === "matching" ? "checked" : ""}> Pokazuj tylko wybrane przeze mnie dyscypliny</label><label class="pref-option"><input type="radio" name="mixed_mode" value="all" ${p.mixed_mode === "all" ? "checked" : ""}> Pokazuj również pozostałe konkurencje tego wydarzenia</label></fieldset><label class="pref-option"><input type="checkbox" name="hide_out" ${p.hide_out ? "checked" : ""}> Ukrywaj wydarzenia, z których rezygnuję</label><p class="sf">Wydarzenie ukryje się, gdy wszystkie pasujące konkurencje mają status Odpadam.</p><p id="pref-error" class="err"></p><div class="row"><button type="button" id="pref-cancel">Anuluj</button><button class="primary" type="submit">Zapisz</button></div></form>`;
   dlg.showModal();
   $("#prefs-form > .row:last-child").insertAdjacentHTML("beforebegin", `<section class="app-tools"><h3>Aplikacja</h3>
     <div class="row"><button id="refresh-calendar" type="button">Odśwież aplikację</button>
@@ -555,6 +559,16 @@ function openFilters() {
   dlg.showModal();
 }
 
+function headerAction(id, label, icon, count = 0, disabled = false) {
+  const icons = {
+    shield: '<path d="M12 22s8-3.5 8-11V5l-8-3-8 3v6c0 7.5 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+    settings: '<path d="M12 2h2l.7 2.3 2 .9 2.1-1.1 1.4 1.4-1.1 2.1.9 2L22 10v4l-2 .4-.9 2 1.1 2.1-1.4 1.4-2.1-1.1-2 .9L14 22h-4l-.7-2.3-2-.9-2.1 1.1-1.4-1.4 1.1-2.1-.9-2L2 14v-4l2-.4.9-2-1.1-2.1 1.4-1.4 2.1 1.1 2-.9L10 2h2Z"/><circle cx="12" cy="12" r="3"/>',
+    logout: '<path d="M10 17v3H4V4h6v3m5 1 4 4-4 4m-7-4h11"/>'
+  };
+  const title = count ? `${label} (${count})` : label;
+  return `<button type="button" class="header-action" id="${esc(id)}" title="${esc(title)}" aria-label="${esc(title)}"${disabled ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[icon]}</svg>${count ? `<span class="header-badge${id === "pend" ? " admin-badge" : ""}" aria-hidden="true">${count > 99 ? "99+" : count}</span>` : ""}</button>`;
+}
 function render() {
   syncTheme(S.session && S.me?.approved && !S.me.blocked ? S.me : null);
   const app = $("#app");
@@ -584,9 +598,11 @@ function render() {
   const list = filterCalendar(dated.filter((e) => inTab(e) && (e.personal || eventVisible(e))));
   app.classList.toggle("quick-mode", S.quick);
   app.innerHTML = `
-    <header><h1>Kalendarz startowy β</h1>
-      ${ok && S.me.is_admin ? `<button id="pend">Administracja${S.pending.length + (S.suggestions || 0) ? ` (${S.pending.length + (S.suggestions || 0)})` : ""}</button>` : ""}
-      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${adminQueue().length + inboxUnreadCount() + (S.newcomers?.length || 0)})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
+    <header class="calendar-header"><h1>Kalendarz startowy β</h1>
+      <div class="me"><div class="header-identity">${avatar(S.me)}<span title="${esc(S.me.name)}">${esc(S.me.name)}</span></div><div class="header-actions">
+      ${ok && S.me.is_admin ? headerAction("pend", "Administracja", "shield", S.pending.length + (S.suggestions || 0)) : ""}
+      ${ok ? headerAction("inbox", "Powiadomienia", "bell", adminQueue().length + inboxUnreadCount() + (S.newcomers?.length || 0)) : ""}
+      ${headerAction("prefs", "Moje ustawienia", "settings", 0, !S.prefsReady)}${headerAction("logout", "Wyloguj", "logout")}</div></div></header>
 ${ok ? navigation() : ""}${ok && S.tab === 1 ? personFilter() : ""}    ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
     ${ok && S.tab===3 ? awardShelf() : `<div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> <button id="personal">+ Prywatne</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
       <label><input type="checkbox" id="past" ${S.past ? "checked" : ""}> Pokaż minione</label></div>
@@ -1786,6 +1802,11 @@ document.addEventListener("click", async (ev) => {
     .forEach((x) => x.removeAttribute("data-show"));
   const t = ev.target.closest("button");
   if (!t || t.disabled) return;
+  if (t.dataset.dialogClose !== undefined) {
+    const dlg = t.closest("dialog");
+    if (dlg?.open && !dlg.dataset.busy) dlg.close();
+    return;
+  }
   try {
     if (t.dataset.people) {
       ev.preventDefault();
@@ -1952,16 +1973,15 @@ document.addEventListener("change", (ev) => {
 });
 async function openTrash() {
   const dlg = $("#dlg");
-  dlg.innerHTML = "<h2>Kosz</h2><p>Ładowanie…</p>";
+  dlg.innerHTML = dialogHeading("Kosz") + "<p>Ładowanie…</p>";
   if (!dlg.open) dlg.showModal();
+  const marker = dlg.querySelector("[data-dialog-close]");
   const result = await sb.rpc("admin_trash");
+  if (!dlg.open || !marker.isConnected) return;
   checkResult(result);
-  if (!dlg.open) return;
   const rows = result.data || [];
   dlg.innerHTML =
-    "<h2>Kosz (" +
-    rows.length +
-    ")</h2><p>Wydarzenia w koszu nie są widoczne w kalendarzu.</p>" +
+    dialogHeading(`Kosz (${rows.length})`) + "<p>Wydarzenia w koszu nie są widoczne w kalendarzu.</p>" +
     (rows.length
       ? rows
           .map(
@@ -2032,18 +2052,19 @@ async function openTrash() {
 async function openPending(pendingOnly=false) {
   const dlg = $("#dlg");
   dlg.innerHTML =
-    '<h2>Administracja</h2><p>Ładowanie…</p><button id="pclose">Zamknij</button>';
+    dialogHeading("Administracja") + '<p>Ładowanie…</p><button id="pclose">Zamknij</button>';
   if (!dlg.open) dlg.showModal();
+  const marker = dlg.querySelector("[data-dialog-close]");
   $("#pclose").onclick = () => dlg.close();
   const [u, q, tr] = await Promise.all([
     sb.rpc("admin_users"),
     sb.rpc("admin_stats"),
     sb.rpc("admin_trash"),
   ]);
+  if (!dlg.open || !marker.isConnected) return;
   checkResult(u);
   checkResult(q);
   checkResult(tr);
-  if (!dlg.open) return;
   const stats = q.data,
     users = (u.data || []).map((x) => ({
       ...x,
@@ -2051,7 +2072,7 @@ async function openPending(pendingOnly=false) {
     })),
     dt = (v) => (v ? new Date(v).toLocaleString("pl-PL") : "—");
   dlg.innerHTML =
-    '<h2>Administracja</h2><p><button id="suggestions">Sugestie (' +
+    dialogHeading("Administracja") + '<p><button id="suggestions">Sugestie (' +
     S.suggestions +
     ')</button> <button id="trash">Kosz (' +
     (tr.data || []).length +
@@ -2164,7 +2185,8 @@ async function openPending(pendingOnly=false) {
       draw();
       return;
     }
-    t.disabled = true;
+    dlg.dataset.busy = "1";
+    dlg.querySelectorAll("button,select").forEach(control => control.disabled = true);
     try {
       checkResult(
         await sb.rpc("admin_set_user_status", {
@@ -2173,10 +2195,13 @@ async function openPending(pendingOnly=false) {
         }),
       );
       await load();
-      await openPending(pendingOnly===true);
+      if (dlg.open && S.me?.is_admin) await openPending(pendingOnly===true);
     } catch (err) {
-      $("#ue").textContent = err.message;
-      draw();
+      if ($("#ue")) $("#ue").textContent = err.message;
+      if ($("#ul")) draw();
+    } finally {
+      delete dlg.dataset.busy;
+      dlg.querySelectorAll("button,select").forEach(control => control.disabled = false);
     }
   };
 }
