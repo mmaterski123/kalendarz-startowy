@@ -108,7 +108,7 @@ function resultDialog(id){
   d.showModal();
 }
 
-async function drawPoster(canvas,a,name){
+async function drawPoster(canvas,a,name,mode){
  const ctx=canvas.getContext("2d"), x=a.result, gold="#ffb309", white="#fffaf0";
  const bg=new Image();bg.src="assets/app/wartko-2026.png";
  await Promise.all([bg.decode(),document.fonts.load('700 48px "Barlow Condensed"',"Michał 123"),document.fonts.load('600 40px Barlow',"Golina")]);
@@ -139,15 +139,31 @@ async function drawPoster(canvas,a,name){
    label(pos||"–",left,779,87,98);
    if(pos&&total)label("/ "+total,left+(pos<10?51:96),776,46,99);
  }
- score("OPEN",x.open_place,x.open_total,L);
- score(x.category_label||"Kategoria",x.category_place,x.category_total,842);
- ctx.fillRect(818,672,2,106);
+ const rankings=[["OPEN",x.open_place,x.open_total]];
+ if(mode!=="age")rankings.push([x.gender_label,x.gender_place,x.gender_total]);
+ if(mode!=="gender")rankings.push([x.category_label||"Kategoria",x.category_place,x.category_total]);
+ if(rankings.length===3){
+   ctx.save();
+   ctx.textAlign="center";
+   rankings.forEach(([title,pos,total],i)=>{
+     const center=L+69+138*i;
+     label(title,center,cup?677:691,28,125,white,false,true);
+     label(pos||"–",center,cup?746:779,cup?77:92,116);
+     if(pos&&total)label("z "+total,center,cup?785:825,32,115,"#c4ddd3",false,true);
+     if(i)ctx.fillRect(center-70,661,2,cup?129:172);
+   });
+   ctx.restore();
+ }else{
+   score(...rankings[0],L);
+   score(...rankings[1],842);
+   ctx.fillRect(818,672,2,106);
+ }
  if(cup){
-   const svg=trophy(a).match(/<svg[\s\S]*?<\/svg>/)[0].replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="564" font-family="Arial" ');
+   const svg=trophy(mode==="gender"?{...a,result:{...x,category_label:""}}:a).match(/<svg[\s\S]*?<\/svg>/)[0].replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="564" font-family="Arial" ');
    const img=new Image();img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
    await img.decode();ctx.drawImage(img,594,807,201,236);
    label(x.trophy_place+". miejsce",800,899,49,224,gold,true);
-   label(x.category_label,800,948,39,200);
+   label(mode==="gender"?"w kategorii":x.category_label,800,948,39,200);
  }
  const left=cup?802:658,y=cup?1019:955,k=cup?0.68:1;
  ctx.save();ctx.translate(left,y);ctx.scale(k,k);
@@ -165,14 +181,30 @@ document.addEventListener("click",async ev=>{
  const d=document.createElement("dialog");
  d.className="poster";d.setAttribute("aria-label","Pochwal się wynikiem");
  d.innerHTML='<canvas width="1080" height="1080"></canvas><p role="status">Przygotowuję grafikę…</p><div><button hidden class="primary">Pobierz PNG</button><button hidden>Udostępnij</button><button>Zamknij</button></div>';
+ const field=document.createElement("label");
+ field.textContent="Klasyfikacja obok OPEN";
+ const choice=document.createElement("select");
+ const x=a.result;
+ choice.add(new Option(x.category_label||"Kategoria wiekowa","age"));
+ if(x.gender_label&&x.gender_place&&x.gender_total){
+   choice.add(new Option(x.gender_label,"gender"));
+   choice.add(new Option("Obie klasyfikacje","both"));
+ }
+ field.append(choice);
+ if(choice.length>1)d.prepend(field);
  document.body.append(d);
  const [download,share,close]=d.querySelectorAll("button"),status=d.querySelector("p"),canvas=d.querySelector("canvas");
  let url;
  close.onclick=()=>d.close();
  d.onclose=()=>{if(url)URL.revokeObjectURL(url);d.remove()};
  d.showModal();
+ choice.onchange=refresh;
+ async function refresh(){
+ choice.disabled=true;download.hidden=share.hidden=true;
+ status.textContent="Przygotowuję grafikę…";
+ if(url)URL.revokeObjectURL(url);
  try{
- await drawPoster(canvas,a,S.me.name);
+ await drawPoster(canvas,a,S.me.name,choice.value);
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
  if(!d.open)return;
  if(!blob)throw Error("PNG");
@@ -186,4 +218,7 @@ document.addEventListener("click",async ev=>{
  share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=="AbortError")status.textContent="Pobierz PNG i udostępnij plik."}};
  }
  }catch(e){console.error(e);status.textContent="Nie udało się przygotować grafiki. Spróbuj ponownie."}
+ finally{choice.disabled=false}
+ }
+ await refresh();
 });

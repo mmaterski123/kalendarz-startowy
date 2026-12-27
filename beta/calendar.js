@@ -92,6 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {"title":"27 grudnia 2026 · 2.1.0-beta.19","version":"2.1.0-beta.19","published":false,"changes":["Na pocztówce Wartko wybierz obok OPEN klasyfikację kobiet lub mężczyzn, kategorię wiekową albo obie. Wybór zmienia tylko grafikę."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.18","version":"2.1.0-beta.18","published":false,"changes":["W Gablocie kliknij „Pochwal się” przy wyniku XV Wartko Trail. Pobierzesz pocztówkę z medalem, czasem i miejscami. Na urządzeniach obsługujących udostępnianie plików możesz od razu ją udostępnić."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.17","version":"2.1.0-beta.17","published":false,"changes":["W Gablocie znajdziesz medale i przyznane trofea. Przy wynikach XV Wartko Trail zobaczysz też liczbę osób sklasyfikowanych w OPEN i w Twojej kategorii."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.16","version":"2.1.0-beta.16","published":false,"changes":["BETA działa teraz wyłącznie w przeglądarce. Instalacja, tryb offline i powiadomienia systemowe (Push) pozostają dostępne w głównej wersji; historia powiadomień i iCal działają również tutaj.","Medal XV Wartko Trail i zapis prywatnego wyniku są dostępne również dla uczestników Nordic Walking na dystansie 4,3 km."]},
@@ -427,7 +428,7 @@ async function load() {
         extras(me),
         sb.from("medals").select("*"),
         sb.from("race_results").select("*").eq("user_id",uid),
-        sb.from("race_result_details").select("race_id,category_label,category_total,open_total,trophy_place").eq("user_id",uid),
+        sb.from("race_result_details").select("race_id,category_label,category_total,open_total,trophy_place,gender_label,gender_place,gender_total").eq("user_id",uid),
       ]);
       if (version !== loadVersion) return;
       [ev, rs, rc, us, ic].forEach(checkResult);
