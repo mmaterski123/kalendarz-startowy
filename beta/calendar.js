@@ -92,6 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {"title":"27 grudnia 2026 · 2.1.0-beta.18","version":"2.1.0-beta.18","published":false,"changes":["W Gablocie kliknij „Pochwal się” przy wyniku XV Wartko Trail. Pobierzesz pocztówkę z medalem, czasem i miejscami. Na urządzeniach obsługujących udostępnianie plików możesz od razu ją udostępnić."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.17","version":"2.1.0-beta.17","published":false,"changes":["W Gablocie znajdziesz medale i przyznane trofea. Przy wynikach XV Wartko Trail zobaczysz też liczbę osób sklasyfikowanych w OPEN i w Twojej kategorii."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.16","version":"2.1.0-beta.16","published":false,"changes":["BETA działa teraz wyłącznie w przeglądarce. Instalacja, tryb offline i powiadomienia systemowe (Push) pozostają dostępne w głównej wersji; historia powiadomień i iCal działają również tutaj.","Medal XV Wartko Trail i zapis prywatnego wyniku są dostępne również dla uczestników Nordic Walking na dystansie 4,3 km."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.15","version":"2.1.0-beta.15","published":false,"changes":["Górny pasek wykorzystuje ikony z licznikami, a ustawienia i administrację można zamknąć krzyżykiem w nagłówku."]},

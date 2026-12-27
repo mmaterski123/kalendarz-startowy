@@ -92,6 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {"title":"27 grudnia 2026 · 2.1.4","version":"2.1.4","published":true,"changes":["W Gablocie kliknij „Pochwal się” przy wyniku XV Wartko Trail. Pobierzesz pocztówkę z medalem, czasem i miejscami. Na urządzeniach obsługujących udostępnianie plików możesz od razu ją udostępnić."]},
   {"title":"27 grudnia 2026 · 2.1.3","version":"2.1.3","published":true,"changes":["W Gablocie znajdziesz medale i przyznane trofea. Przy wynikach XV Wartko Trail zobaczysz też liczbę osób sklasyfikowanych w OPEN i w Twojej kategorii."]},
   {"title":"27 grudnia 2026 · 2.1.2","version":"2.1.2","published":true,"changes":["Powiadomienia zyskały historię i możliwość oznaczania jako przeczytane lub nieprzeczytane. Zamknięcie okna nie oznacza odczytu.","Zmiany dotyczące jednego wydarzenia są grupowane w jedną czytelną kartę.","Górny pasek jest teraz bardziej kompaktowy: ikony z licznikami ułatwiają przechodzenie do powiadomień, ustawień i administracji. Okna ustawień i administracji można zamknąć krzyżykiem.","Medal XV Wartko Trail i zapis prywatnego wyniku są dostępne również dla uczestników Nordic Walking na dystansie 4,3 km."]},
   {"title":"26 grudnia 2026 · 2.1.1","version":"2.1.1","published":true,"changes":["W zakładce Moje osiągnięcia odbierzesz medal za bieg główny XV Wartko Trail i zapiszesz prywatny wynik.","Administratorzy otrzymują powiadomienia o nowych sugestiach wydarzeń i kontach do zatwierdzenia."]},

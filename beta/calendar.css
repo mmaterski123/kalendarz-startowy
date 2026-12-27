@@ -1097,3 +1097,17 @@ details.event[open] > summary .date::after {
 .award.won .prizes figure:only-child{width:min(90%,250px)}
 .award.won .prizes figure:only-child img{max-width:100%;max-height:240px;object-fit:contain}
 @media(max-width:700px){.award.won .prizes figure:only-child{width:min(78%,205px)}}
+
+dialog.poster{box-sizing:border-box;width:min(94vw,72vh,640px);max-width:94vw;padding:12px}
+.poster canvas{display:block;width:100%;height:auto}
+.poster p{margin:8px 0;font-size:14px}
+.poster>div{display:flex;gap:6px;flex-wrap:wrap}
+.poster [hidden]{display:none}
+.award button[data-poster] {
+  background:#075446;
+  border-color:#075446;
+  color:#fff;
+  font-weight:600;
+}
+.award button[data-poster]:hover {background:#043b32}
+.award button[data-poster]:focus-visible {outline:3px solid #12222b;outline-offset:3px}

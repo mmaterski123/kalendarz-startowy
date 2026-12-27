@@ -47,6 +47,7 @@ function awardCard(a){
     <div class="scores">${[["Czas",resultClock(x.elapsed_seconds)],["OPEN",x.open_place,x.open_total],[x.category_label||"W kategorii",x.category_place,x.category_total]].filter(v=>v[1]).map(([k,v,t])=>`<div>${esc(k)}<b>${v}${t?" / "+t:""}</b></div>`).join("")}</div>${resultPace(x.elapsed_seconds,r)}<br>`:""}
     ${!a.ready?`<strong>Do zdobycia od ${esc(when)}</strong>`:
     a.signed?`<button class="primary" data-result="${r.id}">${x?"Edytuj wynik":"Potwierdź ukończenie"}</button>`:""}
+    ${x?.elapsed_seconds&&a.artwork==="wartko-trail-2026-v2.svg"?`<button data-poster="${r.id}">Pochwal się</button>`:""}
     ${x&&S.tab!==3?'<button data-tab="3">Zobacz w gablocie</button>':""}
     </div></article>`;
 }
@@ -106,3 +107,83 @@ function resultDialog(id){
   };
   d.showModal();
 }
+
+async function drawPoster(canvas,a,name){
+ const ctx=canvas.getContext("2d"), x=a.result, gold="#ffb309", white="#fffaf0";
+ const bg=new Image();bg.src="assets/app/wartko-2026.png";
+ await Promise.all([bg.decode(),document.fonts.load('700 48px "Barlow Condensed"',"Michał 123"),document.fonts.load('600 40px Barlow',"Golina")]);
+ ctx.drawImage(bg,0,0,1080,1080);
+ const medal=new Image();medal.src="assets/app/"+a.artwork;
+ await medal.decode();
+ ctx.save();
+ ctx.shadowColor="rgba(0,16,23,0.65)";
+ ctx.shadowBlur=22;ctx.shadowOffsetY=16;ctx.shadowOffsetX=8;
+ ctx.drawImage(medal,16,-4,574,656);
+ ctx.restore();
+ function label(value,left,y,size,width=420,color=white,italic=false,small=false){
+   ctx.save();ctx.translate(left,y);if(italic)ctx.transform(1,0,-.12,1,0,0);
+   ctx.font=small?'600 '+size+'px Barlow, sans-serif':'700 '+size+'px "Barlow Condensed", sans-serif';
+   ctx.fillStyle=color;ctx.fillText(value,0,0,width);ctx.restore();
+ }
+ const L=613, cup=hasTrophy(a);
+ label("XV WARTKO TRAIL",L,105,66,409,gold,true);
+ label("Golina   •   27.12.2026",L,155,33,410,white,false,true);
+ label(name,L,263,65,412,white,true);
+ label("C Z A S   N E T T O",L,337,25,400,white,false,true);
+ label(resultClock(x.elapsed_seconds),L-9,504,209,409,gold,true);
+ label(a.race.id==="0dabfb6a-bf85-4ebc-8cc7-68c2e9cc5426"?"Nordic Walking":"Bieg główny",L,565,38,410,white,true);
+ label([a.race.distance,resultPace(x.elapsed_seconds,a.race)].filter(Boolean).join("   •   "),L,610,35,415,white,false,true);
+ ctx.fillStyle="#ffffff88";ctx.fillRect(L,640,414,2);
+ function score(title,pos,total,left){
+   label(title,left,697,30,190,white,false,true);
+   label(pos||"–",left,779,87,98);
+   if(pos&&total)label("/ "+total,left+(pos<10?51:96),776,46,99);
+ }
+ score("OPEN",x.open_place,x.open_total,L);
+ score(x.category_label||"Kategoria",x.category_place,x.category_total,842);
+ ctx.fillRect(818,672,2,106);
+ if(cup){
+   const svg=trophy(a).match(/<svg[\s\S]*?<\/svg>/)[0].replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="564" font-family="Arial" ');
+   const img=new Image();img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+   await img.decode();ctx.drawImage(img,594,807,201,236);
+   label(x.trophy_place+". miejsce",800,899,49,224,gold,true);
+   label(x.category_label,800,948,39,200);
+ }
+ const left=cup?802:658,y=cup?1019:955,k=cup?0.68:1;
+ ctx.save();ctx.translate(left,y);ctx.scale(k,k);
+ ctx.strokeStyle=white;ctx.lineWidth=4;ctx.lineCap="round";
+ ctx.beginPath();ctx.roundRect(0,-37,43,39,7);ctx.moveTo(11,-43);ctx.lineTo(11,-31);ctx.moveTo(32,-43);ctx.lineTo(32,-31);ctx.stroke();
+ ctx.strokeStyle=gold;ctx.beginPath();ctx.moveTo(11,-15);ctx.lineTo(18,-8);ctx.lineTo(32,-23);ctx.stroke();
+ label("Kalendarz Startowy",56,-5,36,270,white,true);ctx.restore();
+ label("Autorzy aplikacji: Michał Materski & ChatGPT",cup?780:627,y+30,cup?18:21,cup?277:387,"#e0eae4",false,true);
+}
+document.addEventListener("click",async ev=>{
+ const id=ev.target.closest("[data-poster]")?.dataset.poster;
+ if(!id)return;
+ const a=awardEntries().find(m=>m.race_id===id);
+ if(!a?.result?.elapsed_seconds||a.result.user_id!==S.me?.user_id)return;
+ const d=document.createElement("dialog");
+ d.className="poster";d.setAttribute("aria-label","Pochwal się wynikiem");
+ d.innerHTML='<canvas width="1080" height="1080"></canvas><p role="status">Przygotowuję grafikę…</p><div><button hidden class="primary">Pobierz PNG</button><button hidden>Udostępnij</button><button>Zamknij</button></div>';
+ document.body.append(d);
+ const [download,share,close]=d.querySelectorAll("button"),status=d.querySelector("p"),canvas=d.querySelector("canvas");
+ let url;
+ close.onclick=()=>d.close();
+ d.onclose=()=>{if(url)URL.revokeObjectURL(url);d.remove()};
+ d.showModal();
+ try{
+ await drawPoster(canvas,a,S.me.name);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+ if(!d.open)return;
+ if(!blob)throw Error("PNG");
+ url=URL.createObjectURL(blob);
+ const file=new File([blob],"Wartko-2026.png",{type:"image/png"});
+ download.hidden=false;
+ download.onclick=()=>{const link=document.createElement("a");link.href=url;link.download=file.name;link.click()};
+ status.textContent="PNG · 1080 × 1080";
+ if(navigator.canShare?.({files:[file]})){
+ share.hidden=false;
+ share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=="AbortError")status.textContent="Pobierz PNG i udostępnij plik."}};
+ }
+ }catch(e){console.error(e);status.textContent="Nie udało się przygotować grafiki. Spróbuj ponownie."}
+});
