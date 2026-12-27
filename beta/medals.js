@@ -33,17 +33,17 @@ function awardShelf(){
   if(S.awardError)return '<p class="panel">Nie udało się pobrać osiągnięć. Odśwież stronę.</p>';
   const entries=awardEntries(), won=entries.filter(a=>a.result),pending=entries.filter(a=>!a.result);
   return `<section class="event shelf"><h2>Moja gablotka</h2>
-    ${won.length?won.map(awardCard).join(""):'<p>Tu pojawi się Twój pierwszy medal. Po biegu potwierdź ukończenie startu objętego kolekcją.</p>'}
+    ${won.length?won.map(awardCard).join(""):'<p>Tu pojawi się Twój pierwszy medal. Po zawodach potwierdź ukończenie startu objętego kolekcją.</p>'}
     ${pending.length?'<h3>Do zdobycia</h3>'+pending.map(awardCard).join(""):""}
     ${!entries.length?'<button class="primary" data-tab="2">Znajdź swój kolejny start</button>':""}
-    <p class="sf">Pilotaż · XV Wartko Trail, bieg główny 8,6 km. Aby zobaczyć medal przed biegiem, wybierz „Zapisany/a”. Wyniki widzisz tylko Ty.</p></section>`;
+    <p class="sf">Pilotaż · XV Wartko Trail, bieg główny 8,6 km i Nordic Walking 4,3 km. Aby zobaczyć medal przed biegiem, wybierz „Zapisany/a”. Wyniki widzisz tylko Ty.</p></section>`;
 }
 function resultDialog(id){
   const a=awardEntries().find(m=>m.race_id===id);
   if(!a?.ready||!a.signed)return;
   const x=a.result,uid=S.me.user_id,d=$("#dlg");
   d.innerHTML=`<form id="finish-form"><h2>${esc(a.race.name)}</h2>
-    <label><input type="checkbox" required ${x?"checked":""}> Potwierdzam ukończenie biegu</label>
+    <label><input type="checkbox" required ${x?"checked":""}> Potwierdzam ukończenie startu</label>
     <p class="sf">Wynik jest prywatny. Czas i miejsca możesz uzupełnić później.</p>
     <label>Czas (gg:mm:ss lub mm:ss)<input name="elapsed" maxlength="8" placeholder="np. 43:00" value="${resultClock(x?.elapsed_seconds)}" pattern="([0-9]{1,2}:)?[0-5]?[0-9]:[0-5][0-9]"></label>
     <p>Tempo <output></output></p>

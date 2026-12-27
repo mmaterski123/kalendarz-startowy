@@ -92,7 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
-  {"title":"27 grudnia 2026 · 2.1.2","version":"2.1.2","published":true,"changes":["Powiadomienia zyskały historię i możliwość oznaczania jako przeczytane lub nieprzeczytane. Zamknięcie okna nie oznacza odczytu.","Zmiany dotyczące jednego wydarzenia są grupowane w jedną czytelną kartę.","Górny pasek jest teraz bardziej kompaktowy: ikony z licznikami ułatwiają przechodzenie do powiadomień, ustawień i administracji. Okna ustawień i administracji można zamknąć krzyżykiem."]},
+  {"title":"27 grudnia 2026 · 2.1.2","version":"2.1.2","published":true,"changes":["Powiadomienia zyskały historię i możliwość oznaczania jako przeczytane lub nieprzeczytane. Zamknięcie okna nie oznacza odczytu.","Zmiany dotyczące jednego wydarzenia są grupowane w jedną czytelną kartę.","Górny pasek jest teraz bardziej kompaktowy: ikony z licznikami ułatwiają przechodzenie do powiadomień, ustawień i administracji. Okna ustawień i administracji można zamknąć krzyżykiem.","Medal XV Wartko Trail i zapis prywatnego wyniku są dostępne również dla uczestników Nordic Walking na dystansie 4,3 km."]},
   {"title":"26 grudnia 2026 · 2.1.1","version":"2.1.1","published":true,"changes":["W zakładce Moje osiągnięcia odbierzesz medal za bieg główny XV Wartko Trail i zapiszesz prywatny wynik.","Administratorzy otrzymują powiadomienia o nowych sugestiach wydarzeń i kontach do zatwierdzenia."]},
   {
     "title": "24 grudnia 2026 · 2.1.0",
