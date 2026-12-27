@@ -592,6 +592,11 @@ nav div {
 .inbox-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; color: var(--mute); }
 .inbox-meta strong { color: var(--link, var(--green)); font-size: .85rem; }
 .inbox-note p { margin: 8px 0; }
+.inbox-note h3 { margin: 8px 0 4px; font-size: 1.05rem; }
+.inbox-details { margin: 6px 0 12px; padding-inline-start: 1.25em; }
+.inbox-details li + li { margin-top: 5px; }
+.inbox-detail-unread { font-weight: 600; }
+.inbox-note [data-note-read], .inbox-note [data-note-unread] { font-size: .88rem; }
 .inbox-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 #inbox-view > .err:empty { display: none; }
 #inbox-view > .sf { margin: 10px 0 0; }

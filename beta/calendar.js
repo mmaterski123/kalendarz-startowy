@@ -92,6 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {"title":"27 grudnia 2026 · 2.1.0-beta.14","version":"2.1.0-beta.14","published":false,"changes":["Powiadomienia dotyczące jednego wydarzenia z krótkiego okresu są grupowane. Możesz również przywrócić status nieprzeczytane."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.13","version":"2.1.0-beta.13","published":false,"changes":["Powiadomienia zachowują status nieprzeczytanych po zamknięciu okna. Możesz wrócić do historii i oznaczać wiadomości pojedynczo lub zbiorczo."]},
   {"title":"26 grudnia 2026 · 2.1.0-beta.12","version":"2.1.0-beta.12","published":false,"changes":["Administratorzy otrzymują powiadomienia o nowych sugestiach wydarzeń i kontach do zatwierdzenia."]},
   {title:"26 grudnia 2026 · 2.1.0-beta.11",version:"2.1.0-beta.11",published:false, changes:["W zakładce Moje osiągnięcia czeka pierwszy medal. Po ukończeniu biegu głównego XV Wartko Trail potwierdź swój start i dodaj prywatny wynik."]},
@@ -585,7 +586,7 @@ function render() {
   app.innerHTML = `
     <header><h1>Kalendarz startowy β</h1>
       ${ok && S.me.is_admin ? `<button id="pend">Administracja${S.pending.length + (S.suggestions || 0) ? ` (${S.pending.length + (S.suggestions || 0)})` : ""}</button>` : ""}
-      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${adminQueue().length + S.notes.filter((n) => !n.seen).length + (S.newcomers?.length || 0)})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
+      <div class="me">${avatar(S.me)}<span>${esc(S.me.name)}</span>${ok ? `<button id="inbox">Powiadomienia (${adminQueue().length + inboxUnreadCount() + (S.newcomers?.length || 0)})</button>` : ""}<button id="prefs" title="Moje ustawienia" aria-label="Moje ustawienia" ${S.prefsReady ? "" : "disabled"}>⚙</button><button id="logout">Wyloguj</button></div></header>
 ${ok ? navigation() : ""}${ok && S.tab === 1 ? personFilter() : ""}    ${ok ? "" : `<div class="panel"><b>Czekasz na zatwierdzenie.</b> Możesz przeglądać wydarzenia i zaznaczać swoje statusy, ale inni zobaczą je dopiero po zatwierdzeniu Twojego konta przez admina.</div>`}
     ${ok && S.tab===3 ? awardShelf() : `<div class="bar"><span>${ok ? `<button class="primary" id="suggest">Zasugeruj wydarzenie</button> <button id="personal">+ Prywatne</button> ` : ""}${S.me.is_admin ? `<button id="add">Dodaj wydarzenie</button> ` : ""}${S.me.is_admin ? `<button id="imp">Import JSON</button> <button id="merge">Scal wydarzenia</button>` : ""}</span>
       <label><input type="checkbox" id="past" ${S.past ? "checked" : ""}> Pokaż minione</label></div>
