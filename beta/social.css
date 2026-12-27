@@ -579,3 +579,19 @@ nav div {
     padding-left: 3px;
   }
 }
+
+#inbox-view { min-width: 0; overflow-wrap: anywhere; }
+.inbox-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.inbox-head h2 { margin: 0; }
+.inbox-head button { flex: 0 0 44px; height: 44px; font-size: 1.65rem; line-height: 1; padding: 0; }
+.inbox-toolbar { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 12px 0; }
+.inbox-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inbox-actions button { min-height: 40px; }
+.inbox-note { padding: 12px; margin: 0 0 9px; }
+.inbox-note.is-unread { border-inline-start: 4px solid var(--green); }
+.inbox-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; color: var(--mute); }
+.inbox-meta strong { color: var(--link, var(--green)); font-size: .85rem; }
+.inbox-note p { margin: 8px 0; }
+.inbox-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+#inbox-view > .err:empty { display: none; }
+#inbox-view > .sf { margin: 10px 0 0; }

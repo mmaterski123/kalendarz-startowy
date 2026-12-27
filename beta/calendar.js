@@ -92,6 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {"title":"27 grudnia 2026 · 2.1.0-beta.13","version":"2.1.0-beta.13","published":false,"changes":["Powiadomienia zachowują status nieprzeczytanych po zamknięciu okna. Możesz wrócić do historii i oznaczać wiadomości pojedynczo lub zbiorczo."]},
   {"title":"26 grudnia 2026 · 2.1.0-beta.12","version":"2.1.0-beta.12","published":false,"changes":["Administratorzy otrzymują powiadomienia o nowych sugestiach wydarzeń i kontach do zatwierdzenia."]},
   {title:"26 grudnia 2026 · 2.1.0-beta.11",version:"2.1.0-beta.11",published:false, changes:["W zakładce Moje osiągnięcia czeka pierwszy medal. Po ukończeniu biegu głównego XV Wartko Trail potwierdź swój start i dodaj prywatny wynik."]},
   {
@@ -347,7 +348,7 @@ sb.auth.onAuthStateChange((_e, session) => {
       me: null,
       notes: [],
       newcomers: [],
-      promptedMembers: new Set(), adminSuggestions: [], promptedAdmin: new Set(),
+      promptedMembers: new Set(), adminSuggestions: [], promptedAdmin: new Set(), promptedNotes: new Set(),
       suggestions: 0,
       tab: 2,
       welcomed: null,
@@ -2198,7 +2199,7 @@ function maybeWelcome() {
       };
       return;
     }
-    if (adminQueue().some(id=>!S.promptedAdmin.has(id)) || S.notes.some((n) => !n.seen) || S.newcomers?.some(u => !S.promptedMembers.has(u.user_id))) {
+    if (adminQueue().some(id=>!S.promptedAdmin.has(id)) || S.notes.some(n => !n.seen && !S.promptedNotes?.has(noteKey(n))) || S.newcomers?.some(u => !S.promptedMembers.has(u.user_id))) {
       S.newcomers?.forEach(u => S.promptedMembers.add(u.user_id));
       inbox(true);
       const uid = S.me.user_id;
