@@ -83,6 +83,7 @@ async function extras(me) {
     sb
       .from("notifications")
       .select("*")
+      .eq("recipient", me.user_id)
       .order("created_at", { ascending: false }),
     sb.from("personal_events").select("*"),
     me.is_admin
@@ -91,7 +92,7 @@ async function extras(me) {
           .select("id", { count: "exact" })
           .eq("status", "pending")
       : { count: 0 },
-    me.approved ? sb.from("race_alerts").select("*").order("created_at",{ascending:false}) : {data:[]},
+    me.approved ? sb.from("race_alerts").select("*").eq("recipient",me.user_id).order("created_at",{ascending:false}) : {data:[]},
   ]);
   [friends, notes, personal, suggestions].forEach(checkResult);
   return {
@@ -268,29 +269,136 @@ function adminNotice(){
     (S.suggestions?'<p><button id="suggestions">Sugestie wydarzeń ('+S.suggestions+')</button></p>':'')+
     '</article>';
 }
-function inbox(onlyNew = false) {
-  S.promptedAdmin=new Set(adminQueue());
-  const d = $("#dlg"),
-    notes = S.notes.filter((n) => !onlyNew || !n.seen);
-  d.innerHTML = `<h2>${onlyNew ? "Nowe powiadomienia" : "Historia powiadomień"}</h2>${adminNotice()}${newcomerCards()}${notes.map((n) => `<article class="panel"><small>${n.seen ? "" : "Nowe · "}${new Date(n.created_at).toLocaleString("pl-PL")}</small><p>${esc(n.message)}</p>${n.event_id && S.events.some((e) => e.id === n.event_id) ? `<button data-jump="${n.event_id}">Zobacz wydarzenie</button>` : n.actor && S.users[n.actor] && !follows(S.users[n.actor]) ? `<button data-follow="${n.actor}">Dodaj również</button>` : ""}</article>`).join("") || (adminQueue().length || S.newcomers?.length ? "" : "<p>Brak powiadomień.</p>")}<button onclick="this.closest('dialog').close()">Zamknij</button>`;
-  if (!d.open) d.showModal();
-  for(const raceAlert of [false,true]){
-  const batch=notes.filter(n=>!!n.raceAlert===raceAlert&&!n.seen);
-  const ids=batch.map(n=>n.id);
-  if (ids.length)
-    sb.from(raceAlert?"race_alerts":"notifications")
-      .update({ seen: true })
-      .in("id", ids)
-      .then(({ error }) => {
-        if (error) S.error = error.message;
-        else batch.forEach((n) => (n.seen = true));
-        render();
-      });
+const INBOX_PAGE = 10;
+const INBOX_HISTORY_DAYS = 90;
+const INBOX_GROUP_MS = 30 * 60 * 1000;
+function noteKey(n) {
+  return `${n.raceAlert ? "race_alerts" : "notifications"}:${n.id}`;
+}
+function inboxGroups(onlyNew = false) {
+  const cutoff = Date.now() - INBOX_HISTORY_DAYS * 86400000;
+  const notes = S.notes.filter(n => !n.seen || Date.parse(n.created_at) >= cutoff)
+    .sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const groups = [], recent = new Map(), eventIds = new Set(S.events.map(e => e.id));
+  for (const n of notes) {
+    const time = Date.parse(n.created_at), eventId = eventIds.has(n.event_id) ? n.event_id : null;
+    const previous = eventId ? recent.get(eventId) : null;
+    // Anchor each batch to its newest message so unrelated updates hours apart remain separate.
+    if (previous && Number.isFinite(time) && previous.time - time <= INBOX_GROUP_MS) {
+      previous.notes.push(n);
+    } else {
+      const group = { key: noteKey(n), time, notes: [n] };
+      groups.push(group);
+      if (eventId) recent.set(eventId, group);
+    }
   }
+  return onlyNew ? groups.filter(g => g.notes.some(n => !n.seen)) : groups;
+}
+function inboxUnreadCount() { return inboxGroups(true).length; }
+function inboxDetail(n, eventName) {
+  const message = String(n.message ?? "");
+  for (const separator of [" · ", " — "]) {
+    const prefix = eventName + separator;
+    if (eventName && message.startsWith(prefix)) return message.slice(prefix.length);
+  }
+  return message;
+}
+function noteCard(group) {
+  const [n] = group.notes, key = esc(group.key), count = group.notes.length;
+  const unread = group.notes.filter(note => !note.seen).length;
+  const event = n.event_id && S.events.find(e => e.id === n.event_id);
+  const action = event
+    ? `<button data-note-open="${key}" data-jump="${esc(n.event_id)}">Zobacz wydarzenie</button>`
+    : count === 1 && n.actor && S.users[n.actor] && !follows(S.users[n.actor])
+      ? `<button data-note-open="${key}" data-follow="${esc(n.actor)}">Dodaj również</button>` : "";
+  return `<article class="panel inbox-note${unread ? " is-unread" : ""}">
+    <div class="inbox-meta">${unread ? `<strong>${count === 1 ? "Nowe" : `${unread} nowe`}</strong>` : ""}<small>${esc(new Date(n.created_at).toLocaleString("pl-PL"))}</small>${count > 1 ? `<small>· ${count} ${count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "zmiany" : "zmian"}</small>` : ""}</div>
+    ${count > 1 ? `${event ? `<h3>${esc(event.name)}</h3>` : ""}<ul class="inbox-details">${group.notes.map(note => `<li${!note.seen && unread !== count ? ' class="inbox-detail-unread"' : ""}>${esc(inboxDetail(note, event?.name))}</li>`).join("")}</ul>` : `<p>${esc(n.message)}</p>`}
+    <div class="inbox-actions">${action}${unread ? `<button data-note-read="${key}">Oznacz jako przeczytane</button>` : `<button data-note-unread="${key}">Oznacz jako nieprzeczytane</button>`}</div>
+  </article>`;
+}
+function inbox(onlyNew = false, limit = INBOX_PAGE, message = "") {
+  S.promptedAdmin=new Set(adminQueue());
+  S.promptedNotes ||= new Set();
+  S.notes.filter(n => !n.seen).forEach(n => S.promptedNotes.add(noteKey(n)));
+  const d = $("#dlg"),
+    groups = inboxGroups(onlyNew),
+    unread = inboxUnreadCount(),
+    scroll = d.open && d.querySelector("#inbox-view") ? d.scrollTop : 0;
+  d.innerHTML = `<div id="inbox-view" data-only-new="${onlyNew}" data-limit="${limit}">
+    <div class="inbox-head"><h2>Powiadomienia</h2><button data-inbox-close type="button" aria-label="Zamknij powiadomienia" title="Zamknij">×</button></div>
+    ${adminNotice()}${newcomerCards()}
+    <div class="inbox-toolbar"><div class="inbox-actions"><button data-inbox-filter="new" aria-pressed="${onlyNew}"${onlyNew ? ' class="primary"' : ""}>Nieprzeczytane (${unread})</button><button data-inbox-filter="all" aria-pressed="${!onlyNew}"${!onlyNew ? ' class="primary"' : ""}>Historia</button></div>
+    ${unread ? `<button data-inbox-read-all>Oznacz wszystkie jako przeczytane</button>` : ""}</div>
+    <p class="err" role="alert">${esc(message)}</p>
+    ${groups.slice(0, limit).map(noteCard).join("") || `<p class="sf">${onlyNew ? "Brak nieprzeczytanych powiadomień." : "Brak powiadomień w historii."}</p>`}
+    ${!onlyNew ? `<p class="sf">Ostatnie ${INBOX_HISTORY_DAYS} dni oraz wszystkie nieprzeczytane.</p>` : ""}
+    <div class="inbox-footer">${groups.length > limit ? `<button data-inbox-more>Załaduj starsze (${groups.length - limit})</button>` : ""}<button data-inbox-close>Zamknij</button></div>
+  </div>`;
+  if (!d.open) d.showModal();
+  d.scrollTop = scroll;
+}
+async function setInboxSeen(notes, seen) {
+  const uid = S.me?.user_id;
+  if (!uid) return false;
+  let failed = false;
+  for (const raceAlert of [false, true]) {
+    const batch = notes.filter(n => !!n.raceAlert === raceAlert && !!n.seen !== seen);
+    if (!batch.length) continue;
+    if (S.me?.user_id !== uid) return false;
+    try {
+      const { data } = checkResult(await sb.from(raceAlert ? "race_alerts" : "notifications")
+        .update({ seen }).eq("recipient", uid).in("id", batch.map(n => n.id)).select("id"));
+      if (S.me?.user_id !== uid) return false;
+      const updated = new Set((data || []).map(n => n.id));
+      S.promptedNotes ||= new Set();
+      S.notes.forEach(n => {
+        if (!!n.raceAlert === raceAlert && updated.has(n.id)) {
+          n.seen = seen;
+          if (!seen) S.promptedNotes.add(noteKey(n)); // Explicitly restored, do not immediately pop it up again.
+        }
+      });
+      if (batch.some(n => !updated.has(n.id))) failed = true;
+    } catch { failed = true; }
+  }
+  if (S.me?.user_id !== uid) return false;
+  render();
+  if (failed) throw new Error("Nie udało się oznaczyć wszystkich wybranych powiadomień. Spróbuj ponownie.");
+  return true;
+}
+async function handleInboxAction(t) {
+  const view = t.closest("#inbox-view"), b = t.dataset, d = $("#dlg");
+  if (!view) return false;
+  if (b.inboxClose !== undefined) { d.close(); return true; }
+  const onlyNew = view.dataset.onlyNew === "true", limit = Number(view.dataset.limit) || INBOX_PAGE;
+  if (b.inboxFilter) { inbox(b.inboxFilter === "new", INBOX_PAGE); return true; }
+  if (b.inboxMore !== undefined) { inbox(onlyNew, limit + INBOX_PAGE); return true; }
+  const key = b.noteRead || b.noteOpen || b.noteUnread;
+  const all = b.inboxReadAll !== undefined;
+  if (!key && !all) return false;
+  if (view.dataset.saving) return true;
+  const selected = all ? S.notes.filter(n => !n.seen) : inboxGroups().find(g => g.key === key)?.notes || [];
+  if (!selected.length) return true;
+  const uid = S.me?.user_id;
+  view.dataset.saving = "1";
+  view.querySelectorAll("button:not([data-inbox-close])").forEach(button => button.disabled = true);
+  try {
+    const current = await setInboxSeen(selected, !b.noteUnread);
+    if (!current || S.me?.user_id !== uid || !view.isConnected || !d.open) return true;
+    if (b.noteOpen) return false; // Continue to the existing event/profile action.
+    inbox(onlyNew, limit);
+  } catch (error) {
+    if (S.me?.user_id === uid && view.isConnected && d.open) inbox(onlyNew, limit, error.message);
+  } finally {
+    delete view.dataset.saving;
+    view.querySelectorAll("button:not([data-inbox-close])").forEach(button => button.disabled = false);
+  }
+  return true;
 }
 async function socialClick(t) {
   const b = t.dataset,
     d = $("#dlg");
+  if (await handleInboxAction(t)) return;
   if (b.result) return resultDialog(b.result);
   if (b.newMember || b.skipMember) return resolveNewcomer(t);
   if (t.id === "person-picker") pickPerson();
@@ -338,18 +446,20 @@ async function socialClick(t) {
 }
 async function openSuggestions() {
   const d = $("#dlg");
+  d.innerHTML = dialogHeading("Sugestie") + "<p>Ładowanie…</p>";
   if (!d.open) d.showModal();
-  const rows = checkResult(
-    await sb
+  const marker = d.querySelector("[data-dialog-close]");
+  const result = await sb
       .from("event_suggestions")
       .select("*")
-      .order("created_at", { ascending: false }),
-  ).data;
+      .order("created_at", { ascending: false });
+  if (!d.open || !marker.isConnected) return;
+  const rows = checkResult(result).data;
   const row = (
     x,
   ) => `<article class="panel"><label>${x.status === "pending" ? `<input type="checkbox" name="resolve" value="${x.id}">` : ""} ${esc(x.name)}</label>${esc(S.users[x.user_id]?.name || "Użytkownik")} · ${esc(new Date(x.created_at).toLocaleDateString("pl-PL"))}
  ${isUrl(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">Link</a>` : ""}<p>${esc(x.notes)}</p>${x.status === "done" ? "Zrealizowano · " + esc(S.events.find((e) => e.id === x.event_id)?.name || "wydarzenie niedostępne") : x.status === "rejected" ? "Odrzucono" : ""}</article>`;
-  d.innerHTML = `<h2>Sugestie (${rows.filter((x) => x.status === "pending").length})</h2>${rows
+  d.innerHTML = `${dialogHeading(`Sugestie (${rows.filter((x) => x.status === "pending").length})`)}${rows
     .filter((x) => x.status === "pending")
     .map(row)
     .join(
@@ -372,8 +482,9 @@ async function openSuggestions() {
           "Zaznacz sugestie i wybierz wydarzenie do realizacji.";
         return;
       }
+      d.dataset.busy = "1";
+      d.querySelectorAll("button,select,input").forEach(control => control.disabled = true);
       try {
-        b.disabled = true;
         checkResult(
           await sb
             .from("event_suggestions")
@@ -382,10 +493,13 @@ async function openSuggestions() {
             .in("id", ids),
         );
         await load();
-        await openSuggestions();
+        if (d.open && S.me?.is_admin) await openSuggestions();
       } catch (e) {
-        b.disabled = false;
-        d.querySelector(".err").textContent = e.message;
+        const error = d.querySelector(".err");
+        if (error) error.textContent = e.message;
+      } finally {
+        delete d.dataset.busy;
+        d.querySelectorAll("button,select,input").forEach(control => control.disabled = false);
       }
     };
 }

@@ -92,6 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {"title":"27 grudnia 2026 · 2.1.0-beta.16","version":"2.1.0-beta.16","published":false,"changes":["BETA działa teraz wyłącznie w przeglądarce. Instalacja, tryb offline i powiadomienia systemowe (Push) pozostają dostępne w głównej wersji; historia powiadomień i iCal działają również tutaj."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.15","version":"2.1.0-beta.15","published":false,"changes":["Górny pasek wykorzystuje ikony z licznikami, a ustawienia i administrację można zamknąć krzyżykiem w nagłówku."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.14","version":"2.1.0-beta.14","published":false,"changes":["Powiadomienia dotyczące jednego wydarzenia z krótkiego okresu są grupowane. Możesz również przywrócić status nieprzeczytane."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.13","version":"2.1.0-beta.13","published":false,"changes":["Powiadomienia zachowują status nieprzeczytanych po zamknięciu okna. Możesz wrócić do historii i oznaczać wiadomości pojedynczo lub zbiorczo."]},
@@ -262,15 +263,11 @@ function openPreferences() {
     p = S.prefs;
   dlg.innerHTML = `<form id="prefs-form">${dialogHeading("Moje ustawienia")}${socialFields(p)}<p class="sf">Preferencje zapisujemy na Twoim koncie.</p><fieldset><legend>Interesujące mnie dyscypliny</legend>${DISCIPLINES.map((k) => `<label class="pref-option"><input type="checkbox" name="discipline" value="${k}" ${p.disciplines.includes(k) ? "checked" : ""}> ${esc(TYPES[k])}</label>`).join("")}</fieldset><fieldset><legend>Wyświetlanie konkurencji</legend><p class="sf">Jeśli wydarzenie obejmuje kilka dyscyplin:</p><label class="pref-option"><input type="radio" name="mixed_mode" value="matching" ${p.mixed_mode === "matching" ? "checked" : ""}> Pokazuj tylko wybrane przeze mnie dyscypliny</label><label class="pref-option"><input type="radio" name="mixed_mode" value="all" ${p.mixed_mode === "all" ? "checked" : ""}> Pokazuj również pozostałe konkurencje tego wydarzenia</label></fieldset><label class="pref-option"><input type="checkbox" name="hide_out" ${p.hide_out ? "checked" : ""}> Ukrywaj wydarzenia, z których rezygnuję</label><p class="sf">Wydarzenie ukryje się, gdy wszystkie pasujące konkurencje mają status Odpadam.</p><p id="pref-error" class="err"></p><div class="row"><button type="button" id="pref-cancel">Anuluj</button><button class="primary" type="submit">Zapisz</button></div></form>`;
   dlg.showModal();
-  $("#prefs-form > .row:last-child").insertAdjacentHTML("beforebegin", `<section class="app-tools"><h3>Aplikacja</h3>
-    <div class="row"><button id="refresh-calendar" type="button">Odśwież aplikację</button>
-    <button id="install-option" type="button">Zainstaluj kalendarz</button></div>
-    <p class="sf" id="install-guide" hidden role="status"></p></section>` + releaseHistory());
-  refreshInstall();
+  $("#prefs-form > .row:last-child").insertAdjacentHTML("beforebegin", `<section class="app-tools" id="beta-app-tools"><h3>Aplikacja</h3>
+    <p class="sf">BETA działa w przeglądarce. Instalacja, tryb offline i powiadomienia systemowe są dostępne w głównej wersji.</p>
+    <div class="row"><button id="refresh-calendar" type="button">Odśwież aplikację</button><a class="btn" href="../">Otwórz główną wersję</a></div></section>` + releaseHistory());
   if(S.me?.approved){
-    $("#install-guide").parentElement.insertAdjacentHTML("afterend",'<fieldset id="push-options"><legend>Powiadomienia na tym urządzeniu</legend><p class="sf">Działają także po zamknięciu aplikacji. Ciszę nocną ustaw w systemie. Kategorie zapisujesz osobno.</p><div class="push-controls"></div><p role="status" class="sf"></p></fieldset>');
-    setupPush();
-    $("#push-options").insertAdjacentHTML("afterend",'<fieldset id="calendar-feed"><legend>Moje starty · iCal</legend>Ładowanie…</fieldset>');
+    $("#beta-app-tools").insertAdjacentHTML("afterend",'<fieldset id="calendar-feed"><legend>Moje starty · iCal</legend>Ładowanie…</fieldset>');
     setupFeed();
   }
   const initial = JSON.stringify([...new FormData($("#prefs-form"))]);
@@ -465,7 +462,6 @@ async function load() {
       });
       S.emails = {};
       findNewcomers();
-      saveCalendar(S, STATUSES, SUPABASE_URL);
 
       if (S.error.startsWith("Błąd odczytu:")) S.error = "";
     }
@@ -1847,7 +1843,6 @@ document.addEventListener("click", async (ev) => {
       }
     } else if (t.id === "logout") {
       t.disabled = true;
-      await stopPush().catch(()=>{});
       forgetCalendar();
       checkResult(await sb.auth.signOut());
       S.me = null;
@@ -2328,6 +2323,3 @@ document.addEventListener(
   true,
 );
 
-navigator.serviceWorker?.addEventListener("message",e=>{
-  if(e.data==="push-open" && S.session && !$("#dlg").open)load();
-});
