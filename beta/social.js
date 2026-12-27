@@ -14,7 +14,7 @@ const tabs = [
     "Znajdź swój kolejny start",
     "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
   ],
-  ["Moje osiągnięcia", "Medale i wyniki moich startów",
+  ["Gablota", "Medale, trofea i wyniki moich startów",
     "M8 11 3 2h6l3 6 3-6h6l-5 9 M18 15a6 6 0 1 1-12 0 6 6 0 1 1 12 0 M12 13v4"],
 ];
 function navigation() {

@@ -92,6 +92,7 @@ function visibleRaces(e) {
 }
 // BEGIN RELEASE DATA
 const releases = [
+  {"title":"27 grudnia 2026 · 2.1.0-beta.17","version":"2.1.0-beta.17","published":false,"changes":["W Gablocie znajdziesz medale i przyznane trofea. Przy wynikach XV Wartko Trail zobaczysz też liczbę osób sklasyfikowanych w OPEN i w Twojej kategorii."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.16","version":"2.1.0-beta.16","published":false,"changes":["BETA działa teraz wyłącznie w przeglądarce. Instalacja, tryb offline i powiadomienia systemowe (Push) pozostają dostępne w głównej wersji; historia powiadomień i iCal działają również tutaj.","Medal XV Wartko Trail i zapis prywatnego wyniku są dostępne również dla uczestników Nordic Walking na dystansie 4,3 km."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.15","version":"2.1.0-beta.15","published":false,"changes":["Górny pasek wykorzystuje ikony z licznikami, a ustawienia i administrację można zamknąć krzyżykiem w nagłówku."]},
   {"title":"27 grudnia 2026 · 2.1.0-beta.14","version":"2.1.0-beta.14","published":false,"changes":["Powiadomienia dotyczące jednego wydarzenia z krótkiego okresu są grupowane. Możesz również przywrócić status nieprzeczytane."]},
@@ -411,7 +412,7 @@ async function load() {
       void sb.rpc("touch_activity").then((r) => {
         if (r.error) console.warn(r.error.message);
       });
-      const [ev, rs, rc, us, ic, pref, extra, medals, results] = await Promise.all([
+      const [ev, rs, rc, us, ic, pref, extra, medals, results, details] = await Promise.all([
         sb.from("events").select("*").order("event_date"),
         sb.from("rsvps").select("*"),
         sb.from("event_races").select("*"),
@@ -425,13 +426,15 @@ async function load() {
         extras(me),
         sb.from("medals").select("*"),
         sb.from("race_results").select("*").eq("user_id",uid),
+        sb.from("race_result_details").select("race_id,category_label,category_total,open_total,trophy_place").eq("user_id",uid),
       ]);
       if (version !== loadVersion) return;
       [ev, rs, rc, us, ic].forEach(checkResult);
       Object.assign(S, extra);
       S.awardError=!!(medals.error || results.error);
       S.medals=medals.data||[];
-      S.results=results.data||[];
+      S.detailsError=!!details.error;
+      S.results=(results.data||[]).map(row=>({...row,...details.data?.find(d=>d.race_id===row.race_id)}));
       S.tab =
         (me.approved?[0, 1, 2, 3]:[0, 1, 2]).find(
           (i) => String(i) === localStorage.getItem("tab:" + uid),
