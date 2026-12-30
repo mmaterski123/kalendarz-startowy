@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12283d">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Obróć cyfrowy medal Noworocznego Rozbiegania 2027 i zobacz jego obie strony.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Noworoczne Rozbieganie 2027 · Medal">
+  <meta property="og:description" content="9 stycznia 2027 · Konin. Zobacz awers i rewers medalu w cyfrowej Gablocie Kalendarza Startowego.">
+  <meta property="og:image" content="https://mmaterski123.github.io/kalendarz-startowy/beta/medal-noworoczne/medal-preview.jpg">
+  <meta property="og:url" content="https://mmaterski123.github.io/kalendarz-startowy/beta/medal-noworoczne/">
+  <link rel="icon" href="../../assets/icons/standard/favicon.ico" type="image/x-icon">
+  <title>Noworoczne Rozbieganie 2027 — Medal | Kalendarz Startowy</title>
+  <style>
+    :root{color-scheme:dark;--ink:#f7fafb;--muted:#bad0db;--mint:#c9e662;--bg:#12283d}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;min-height:100svh;background:radial-gradient(ellipse at 68% 32%,#315d78 0%,#1b3851 38%,#102439 80%);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    main{max-width:1070px;margin:auto;padding:28px 32px 32px}
+    .brand{display:inline-flex;align-items:center;gap:11px;color:var(--ink);font-weight:680;letter-spacing:-.02em;text-decoration:none}
+    .brand svg{width:26px;height:26px}
+    .brand:hover{text-decoration:underline}
+    .showcase{display:grid;grid-template-columns: minmax(0, .88fr) minmax(0,1.12fr);gap:clamp(20px,5vw,68px);align-items:center;padding:clamp(40px,7vw,100px) 0}
+    .eyebrow{margin:0 0 11px;color:var(--mint);font-size:.87rem;font-weight:650;letter-spacing:.07em;text-transform:uppercase}
+    h1{font-size:clamp(2.4rem,5.5vw,4.7rem);line-height:1.02;letter-spacing:-.052em;margin:0 0 19px;font-weight:820}
+    h1 span{display:block;color:#a9cadd;font-size:.57em;letter-spacing:-.034em;margin-top:8px;font-weight:650}
+    .place{margin:0 0 16px;color:var(--muted);font-size:clamp(1rem,2vw,1.18rem)}
+    .distances{margin:0;color:var(--ink);font-weight:550;display:flex;flex-wrap:wrap;gap:7px 8px;align-items:center}
+    .distances span{padding:4px 10px;border:1px solid #bfd8e14a;border-radius:20px;white-space:nowrap;font-size:.87rem}
+    .description{max-width:33ch;color:var(--muted);margin:26px 0 0}
+    .stage{margin:0;display:grid;justify-items:center;min-width:0;gap:18px}
+    .medal{position:relative;display:block;width:min(100%,390px);aspect-ratio:360/392;padding:0;border:0;background:transparent;perspective:1200px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border-radius:22px}
+    .medal:focus-visible,.turn:focus-visible,.brand:focus-visible{outline:3px solid var(--mint);outline-offset:6px}
+    .medal-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .68s cubic-bezier(.22,.75,.22,1);display:grid;place-items:center}
+    .face{grid-area:1/1;display:block;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;-webkit-backface-visibility:hidden;filter:drop-shadow(0 13px 15px #04122194)}
+    .back{transform:rotateY(180deg)}
+    .medal[aria-pressed=true] .medal-inner{transform:rotateY(180deg)}
+    .turn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--mint);border:0;border-radius:999px;color:#182b21;padding:12px 23px;font:inherit;font-weight:750;cursor:pointer;min-height:48px;box-shadow:0 4px 15px #06182645;touch-action:manipulation}
+    .turn:hover{background:#e2f290}
+    .turn svg{width:21px;height:21px}
+    .side-label{color:var(--muted);font-size:.86rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;line-height:1}
+    .side-label::before,.side-label::after{content:"";display:inline-block;width:5px;height:5px;background:#a6cde1;border-radius:50%;vertical-align:middle;margin:0 9px}
+    .note{font-size:.83rem;color:#adc2d0;border-top:1px solid #b7d0de2c;padding-top:16px;margin:0}
+    .note a{color:inherit}
+    @media(max-width:680px){
+      main{padding:20px 20px 24px}
+      .showcase{grid-template-columns:1fr;gap:29px;padding:31px 0 28px}
+      h1{font-size:clamp(2.3rem,10vw,3.8rem);margin-bottom:13px}
+      h1 span{margin-top:5px}
+      .place{margin-bottom:11px}
+      .eyebrow{margin-bottom:7px}
+      .description{display:none}
+      .medal{width:min(82vw,345px);max-width:100%}
+      .stage{gap:15px}
+      .note{text-align:center}
+    }
+    @media(prefers-reduced-motion:reduce){.medal-inner{transition:none}}
+  </style>
+</head>
+<body>
+  <main>
+    <a class="brand" href="../" aria-label="Kalendarz Startowy – wersja beta">
+      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="21" height="19" rx="4"/><path d="M3.5 11h21M9 3.5v5M19 3.5v5"/><path stroke="#c9e662" stroke-width="2.5" d="m9 17 3.2 3.2 6.8-7"/></svg>
+      Kalendarz Startowy
+    </a>
+    <section class="showcase" aria-label="Prezentacja medalu">
+      <div>
+        <p class="eyebrow">Cyfrowa gablota · Medal</p>
+        <h1>Noworoczne Rozbieganie<span>9.01.2027</span></h1>
+        <p class="place">Konin · Puszcza Bieniszewska</p>
+        <p class="distances"><span>21 km</span><span>12 km</span><span>7 km</span><span>Nordic Walking</span></p>
+        <p class="description">Dotknij medalu, aby obejrzeć jego drugą stronę.</p>
+      </div>
+      <figure class="stage">
+        <button type="button" class="medal" id="medal" aria-pressed="false" aria-label="Pokaż rewers medalu">
+          <span class="medal-inner">
+            <img class="face front" src="../noworoczne-rozbieganie-2027-front.svg" alt="" width="360" height="392" draggable="false">
+            <img class="face back" src="../noworoczne-rozbieganie-2027-back.svg" alt="" width="360" height="392" draggable="false">
+          </span>
+        </button>
+        <figcaption class="side-label" id="side" aria-live="polite">Awers</figcaption>
+        <button class="turn" type="button" id="turn" aria-controls="medal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.5 7.5A7.5 7.5 0 0 1 19 9M5 15a7.5 7.5 0 0 0 12.5 1.5"/></svg>
+          <span id="turn-label">Zobacz rewers</span>
+        </button>
+      </figure>
+    </section>
+    <p class="note">Wektorowa ilustracja fizycznego medalu · Podgląd funkcji Gabloty w Kalendarzu Startowym</p>
+  </main>
+  <script>
+    (() => {
+      const medal = document.getElementById("medal");
+      const side = document.getElementById("side");
+      const turn = document.getElementById("turn");
+      const label = document.getElementById("turn-label");
+      function flip() {
+        const reversed = medal.getAttribute("aria-pressed") !== "true";
+        medal.setAttribute("aria-pressed", String(reversed));
+        side.textContent = reversed ? "Rewers" : "Awers";
+        label.textContent = reversed ? "Zobacz awers" : "Zobacz rewers";
+      }
+      medal.addEventListener("click", flip);
+      turn.addEventListener("click", flip);
+    })();
+  </script>
+</body>
+</html>
