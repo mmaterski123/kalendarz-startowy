@@ -1,5 +1,31 @@
 let shelfFilter="all";
+// Rewersy są opcjonalne. Istniejące medale nie wymagają migracji.
+const medalReverses = new Map([
+ ["noworoczne-rozbieganie-2027-front.svg", "noworoczne-rozbieganie-2027-back.svg"]
+]);
+function medalFigure(a,eventName){
+ const front=esc(a.artwork), back=medalReverses.get(a.artwork);
+ const label=esc(eventName);
+ if(!back)return `<figure><img src="${front}" alt="Medal · ${label}"><figcaption>Medal ukończenia</figcaption></figure>`;
+ return `<figure class="medal-two-sided">
+  <button type="button" class="medal-flip" data-medal-flip aria-pressed="false" aria-label="Pokaż rewers medalu · ${label}">
+   <span class="medal-flip-inner">
+    <img class="medal-face medal-front" src="${front}" alt="">
+    <img class="medal-face medal-back" src="${esc(back)}" alt="">
+   </span>
+  </button>
+  <figcaption>Medal ukończenia<span class="medal-flip-hint">↻ <span data-medal-side>Awers</span> · obróć</span></figcaption>
+ </figure>`;
+}
 document.addEventListener("click",e=>{
+ const flip=e.target.closest("[data-medal-flip]");
+ if(flip){
+  e.stopImmediatePropagation();
+  const reversed=flip.getAttribute("aria-pressed")!=="true";
+  flip.setAttribute("aria-pressed",String(reversed));
+  flip.closest("figure").querySelector("[data-medal-side]").textContent=reversed?"Rewers":"Awers";
+  return;
+ }
  if(e.target.dataset.shelf){shelfFilter=e.target.dataset.shelf;render()}
 });
 function hasTrophy(a){return !!a.result?.trophy_place;}
@@ -40,7 +66,7 @@ function awardCard(a){
   const {race:r,event:e,result:x}=a;
   const when=new Date(a.available_at).toLocaleString("pl-PL",{timeZone:"Europe/Warsaw",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
   return `<article class="award ${x?"won":""}">
-    <div class="prizes"><figure><img src="${esc(a.artwork)}" alt="Medal · ${esc(e.name)}"><figcaption>Medal ukończenia</figcaption></figure>${trophy(a)}</div>
+    <div class="prizes">${medalFigure(a,e.name)}${trophy(a)}</div>
     <div><small>${esc([e.location,fmt(r.race_date||e.event_date,{dateStyle:"medium"}),r.distance||r.distance_km+" km"].filter(Boolean).join(" · "))}</small>
     <h3>${esc(r.name||e.name)}</h3>
     ${x?`<strong>✓ Ukończono · Medal zdobyty</strong>
@@ -61,7 +87,7 @@ function awardShelf(){
     won.length?won.map(awardCard).join(""):'<p>Tu pojawi się Twój pierwszy medal. Po zawodach potwierdź ukończenie startu objętego kolekcją.</p>'}
     ${shelfFilter==="all"&&pending.length?'<h3>Do zdobycia</h3>'+pending.map(awardCard).join(""):""}
     ${!entries.length?'<button class="primary" data-tab="2">Znajdź swój kolejny start</button>':""}
-    <p class="sf">XV Wartko Trail · bieg i Nordic Walking. Aby zobaczyć medal przed biegiem, wybierz „Zapisany/a”. Wyniki widzisz tylko Ty.</p></section>`;
+    <p class="sf">Aby zobaczyć medal przed biegiem, wybierz „Zapisany/a”. Wyniki widzisz tylko Ty.</p></section>`;
 }
 function resultDialog(id){
   const a=awardEntries().find(m=>m.race_id===id);

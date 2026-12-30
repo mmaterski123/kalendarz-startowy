@@ -1,0 +1,7 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><base href="../beta/"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="calendar.css"><meta name="robots" content="noindex"><title>Podgląd testowy medali</title><main id="app"></main><script src="medals.js"></script><script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=()=> '9 sty 2027';
+const S={tab:3};
+const base={race:{id:'test',distance:'12 km',distance_km:12,name:'Noworoczne rozbieganie'},event:{name:'Noworoczne rozbieganie',location:'Konin'},available_at:'2027-01-09T12:00:00+01:00',signed:true,ready:true,result:{elapsed_seconds:3298},artwork:'noworoczne-rozbieganie-2027-front.svg'};
+document.querySelector('#app').innerHTML='<section class="event shelf"><h2>Moja gablota · podgląd testowy</h2><p>Dane przykładowe, bez zapisu do bazy.</p>'+awardCard(base)+awardCard({...base,race:{...base.race,id:'test2'},result:null})+'<section id="single">'+medalFigure({artwork:'wartko-trail-2026-v2.svg'},'Wartko Trail')+'</section></section>';
+</script></html>

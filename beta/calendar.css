@@ -1113,3 +1113,23 @@ dialog.poster{box-sizing:border-box;width:min(94vw,72vh,640px);max-width:94vw;pa
 .award button[data-poster]:focus-visible {outline:3px solid #12222b;outline-offset:3px}
 .poster label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .poster select{max-width:100%;font:inherit;padding:6px;border-radius:6px;background:#fff;color:#12352c}
+
+/* Dwustronne medale: bez zmiany rozmiarów karty i bez wpływu na trofea. */
+.award .prizes .medal-flip,
+.award .prizes .medal-flip[aria-pressed="true"]{
+  display:block;width:100%;margin:0;padding:0;border:0;border-radius:10px;
+  background:transparent;color:inherit;perspective:850px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.medal-flip-inner{
+  display:grid;place-items:center;transform-style:preserve-3d;
+  transition:transform .55s cubic-bezier(.2,.65,.25,1);
+}
+.award .prizes .medal-face{
+  grid-area:1/1;display:block;object-fit:contain;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+.medal-back{transform:rotateY(180deg)}
+.medal-flip[aria-pressed="true"] .medal-flip-inner{transform:rotateY(180deg)}
+.medal-flip-hint{display:block;color:#126451;font-size:.81rem;line-height:1.35}
+@media(prefers-reduced-motion:reduce){.medal-flip-inner{transition:none}}
